@@ -46,13 +46,17 @@ const training=(()=>{
    if(typeof x==='string'&&/^\s*[=+@-]/.test(s))s="'"+s;
    return '"'+s.replaceAll('"','""')+'"';
   };
-  const rows=[['日期','車手','距離 m','趟次','10 米計時 s','終點計時 s','影片確認','影片全程 s','最長連蹬 步/秒','分段','分段秒數','步數','步/秒','米/步','km/h']];
+  const rows=[['日期','車手','距離 m','趟次','10 米計時 s','終點計時 s','影片確認','影片全程 s','最長連蹬 步/秒','分段','分段秒數','步數','步/秒','米/步','km/h','姿勢取樣來源','拍攝方向','連蹬起秒','連蹬迄秒','軀幹角度(度)','軀幹變動(度)','膝角(度)','肩線(度)','回腿抬升(%)','換腳間隔差(ms)','姿勢備註']];
   const val=n=>n==null?'':+n.toFixed(3);
   for(const r of records){
    const s=summary(r);
    const line=[r.date,r.rider,r.finish,r.sessionOrder,...r.times,s.video?'已核對':'未核對',val(s.video),val(s.cadence?.rate)];
-   if(!s.splits.length)rows.push([...line,'','','','','','']);
-   else s.splits.forEach((x,i)=>rows.push([...line,i?'後段':'前10米',val(x.seconds),x.n,val(x.rate),val(x.length),val(x.speed)]));
+   function poseFields(part){
+    const p=posture.summary(r.review,part);
+    return [p.model??'',p.view==='rear'?'背拍':p.view==='side'?'側拍':'',val(p.from),val(p.to),val(p.angle),val(p.spread),p.view==='side'?val(p.joint?.mid):'',p.view==='rear'?val(p.joint?.mid):'',val(p.lift),val(p.timing?.diff),p.error||(p.view==='side'&&!p.facing?'畫面傾斜，方向不明':'2D 估計')];
+   }
+   if(!s.splits.length)rows.push([...line,'','','','','','',...poseFields('all')]);
+   else s.splits.forEach((x,i)=>rows.push([...line,i?'後段':'前10米',val(x.seconds),x.n,val(x.rate),val(x.length),val(x.speed),...poseFields(i?"last":"first")]));
   }
   return '\uFEFF'+rows.map(row=>row.map(quote).join(',')).join('\r\n');
  }

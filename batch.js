@@ -261,6 +261,7 @@ const batchUI=(()=>{
     box.append(table);
     if(x.timer&&Math.abs(x.video-x.timer)>.2)box.append(el('small','兩種計時差超過 0.2 秒，請核對起點和終點。','bad'));
    }else box.append(el('small','過線或步伐未確認，略過步幅及影片排名。'));
+   poseView.render(box,q,r.finish);
    const c=job?.items.find(i=>i.id===r.runId);
    if(c&&files.has(c.idFilm))box.append(action('核對這趟',()=>editClip(c,false,true),'quiet'));
    $('reportRows').append(box);
@@ -407,7 +408,9 @@ const batchUI=(()=>{
   $('bClockCheck').closest('label').after(estimate);
   $('bCheck').checked=q.checked;
   const changed=()=>{q.checked=false;q.resolved=[];$('bCheck').checked=false;drawEditor()};
+  const postureBox=el('div');body.append(postureBox);
   function drawEditor(){
+   postureBox.replaceChildren();poseView.render(postureBox,q,job.finish,t=>show(t));
    const gateBox=$('bGates');gateBox.replaceChildren();
    marks.forEach((m,j)=>{
     const b=action(m+' 米',()=>{chosen=j;if(q.gates[j]!=null)goto(q.gates[j]);drawEditor()},j===chosen?'on':'');

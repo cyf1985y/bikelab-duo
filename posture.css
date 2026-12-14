@@ -1,0 +1,30 @@
+.posePanel{background:#fff;border:1px solid #cbded4;border-radius:15px;padding:0 14px;margin:13px 0;min-width:0;overflow-wrap:anywhere}
+.posePanel>summary,#quick .posePanel>summary{font-size:16px;color:#0c6154;font-weight:700;padding:14px 0;cursor:pointer}
+.poseBody{padding-bottom:14px;display:grid;gap:9px}
+.poseBody>*{min-width:0}
+.posePanel .poseBody small,#quick .poseBody small{color:#49625e;font-size:14px;line-height:1.55;margin:0}
+.poseTiles,.poseTabs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.poseTiles>div{padding:12px;background:#ecf5ef;border-radius:12px}
+.poseTiles b,#quick .poseTiles b{display:block;color:#0c6454;font-size:24px;line-height:1.6}
+.poseTabs{display:flex;flex-wrap:wrap}
+.poseTabs button,.posePlot button,#quick .posePanel button{font-size:14px;min-height:42px;flex:auto;padding:8px;font-weight:650}
+.poseTabs button[aria-pressed=true]{background:#0c5b50;color:#fff;border-color:#0c5b50}
+.posePlot svg{display:block;width:100%;max-width:500px;margin:auto;cursor:crosshair}
+.posePlot svg text{font:12px system-ui;fill:#45635f}
+.posePlot>.poseCursor{text-align:center}
+.posePlot input[type=range]{margin:0;width:100%;display:block;min-height:35px}
+.posePlot button{width:100%}
+.poseAlert,.poseRhythm{padding:11px 13px;border-radius:12px;background:#e8f3da;margin:0}
+.poseAlert{background:#fff2d5}
+.poseEmpty{margin:12px 0}
+#quick #poseExample summary{font-weight:650;color:#0a6456;padding:10px 0;font-size:15px}
+#quick #poseExample{margin-top:5px}
+#quick #exampleBody{margin-bottom:15px}
+#quick #exampleBody>.posePanel{margin-top:10px}
+#growth .posePlot svg{max-width:410px}
+#growth .posePlot .poseCursor{text-align:center}
+@media print{#growth #gPose{break-before:page}#growth .posePanel .poseCursor{display:none}}
+#batch .posePanel{margin:0}
+#batch .posePanel>summary{padding:12px 0}
+@media(max-width:405px){.posePanel{padding:0 10px}.poseTiles>div{padding:9px}.poseTiles b,#quick .poseTiles b{font-size:21px}}
+@media print{.posePanel{break-inside:avoid}.posePlot input,.posePlot button,.poseTabs button[aria-pressed=false]{display:none}}

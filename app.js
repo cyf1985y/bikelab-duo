@@ -31,6 +31,7 @@ function render(){
     (z.some(x=>x.coverage&&x.coverage.usable<x.coverage.total)?'<p class="status">有未分析或缺少骨架的區段，請逐步補查。有骨架也可能抓錯人。</p>':'')+
     (z.some(x=>x.gap>=.8)?'<p class="status">有至少 0.8 秒沒有標記，請核對該段。</p>':''));
    if(q.coverage)$('coverage').textContent=q.coverage;
+   poseView.render($('detail'),q,r.finish,source?t=>{jump(t);v.scrollIntoView({block:'nearest'})}:null);
    if(q.checked&&z.length)$('detail').insertAdjacentHTML('beforeend',timingHTML(q,z));
   }
  }catch(e){$('headline').textContent='等待計時';$('result').textContent=e.message}
@@ -221,15 +222,15 @@ $('close').onclick=()=>dialog.close();
 $('take').onclick=()=>{
  const w=engine.contentWindow,S=w.__bikeLab,tip=$('tip');
  if(!S?.A||S.mode!=='video'||!S.rawFrames?.length||!w.document.getElementById('busy').hidden){tip.textContent='還沒有完整結果。請先完成分析，若追蹤失敗請重新框選。';return}
- const {events,coverage,samples}=analysisData(S);
+ const {events,coverage,samples,posture:motion}=analysisData(S);
  if(!events.length){tip.textContent='沒有找到步伐，請改為人工標記或換一個取樣區間。';return}
  if(r.review.events.length&&!confirm('以這批候選步伐取代目前的步伐？可按撤銷復原。'))return;
- edit(z=>{z.events=events;z.gpuPrimary=false;z.resolved=[];z.coverage=coverage;z.samples=samples});
+ edit(z=>{z.events=events;z.gpuPrimary=false;z.resolved=[];z.coverage=coverage;z.samples=samples;z.posture=motion});
  dialog.close();jump(events[0].t)
 };
 function analysisData(S){
  const good=S.rawFrames.filter(f=>f.lm).length;
  const events=S.A.steps.map(s=>({t:S.t0+s.i/S.fps,foot:s.foot,auto:!s.manual}));
  const coverage='分析 '+fmt(S.t0)+'–'+fmt(S.t0+(S.frames.length-1)/S.fps)+' 秒，'+S.fps+' fps，原始骨架 '+good+'/'+S.rawFrames.length+' 格。'+(S.track?'已啟用選手追蹤。':'未鎖定，請確認沒有抓到他人。')+'請補查未涵蓋時段和接地位置。';
- return {events,coverage,samples:{start:S.t0,fps:S.fps,bits:S.rawFrames.map(f=>f.lm?'1':'0').join('')}};
+ return {events,coverage,posture:posture.fromWeb(S),samples:{start:S.t0,fps:S.fps,bits:S.rawFrames.map(f=>f.lm?'1':'0').join('')}};
 }

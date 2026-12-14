@@ -132,6 +132,14 @@
   }
   other=data.typical;
   if(other){$('gOther').value=String(paired.indexOf(other));versus()}
+  const pose=$('gPose');
+  pose.replaceChildren();
+  const canShow=o.method!=='field'&&posture.valid(posture.record(best.r.review));
+  pose.hidden=!canShow;
+  if(canShow){
+   pose.append(el('small',title,'g-print-label'),el('h2','最快一趟的姿勢'),el('small',label(best)));
+   poseView.render(pose,best.r.review,best.r.finish,null,'open',o.leg);
+  }
   table();plot();pairView();
  }
  function table(){

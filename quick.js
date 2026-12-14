@@ -288,6 +288,8 @@ function instantResult(warning){
  $('trackLoss').hidden=true;
  $('autoLines').hidden=!hints;
  const box=$('cadenceCard');box.replaceChildren();
+ $('qPosture').replaceChildren();
+ poseView.render($('qPosture'),record.review,record.finish,t=>{seek(t);video.scrollIntoView({block:'nearest'})},'open');
  if(!run){
   box.textContent=warning.includes('無法完成')?'分析中斷了。請換一段較短的影片或重選車手。':'需要至少四步清楚的交替蹬地。請選腳部清楚的片段，或手動標線。';
   changed=false;return;
@@ -356,6 +358,8 @@ $('watchStep').onclick=()=>{
 };
 $('swapFeet').onclick=()=>{
  swapAutoFeet(record.review);cache.events=record.review.events;cache.swapped=record.review.swapped;
+ $('qPosture').replaceChildren();
+ poseView.render($('qPosture'),record.review,record.finish,t=>{seek(t);video.scrollIntoView({block:'nearest'})},'open');
  changed=true;$('qFinish').hidden=false;$('qPrompt').textContent='連續蹬地的步頻';
  $('qReturn').textContent='回首頁';focusFoot();
 };
@@ -384,6 +388,7 @@ function showResults(warning=''){
   const info=document.createElement('small');info.textContent='每步距離是分段平均，含滑行。';holder.append(info);
  }
  $('qEdit').hidden=!q;
+ if(q)poseView.render(holder,q,record.finish,review?t=>{seek(t);video.scrollIntoView({block:'nearest'})}:null);
  if(!review)btn('qStats','查看個人成長',()=>window.showGrowth(record.rider,record.finish),'action').id='qGrowth';
  if(!review)return;
  const count=inspect(q).length,ok=results.every(x=>x.n>0);
@@ -408,6 +413,15 @@ $('qSave').onclick=()=>{
  }
  screen('saved');showResults();
 };
+function demoPose(side){
+ $('sideSample').setAttribute('aria-pressed',String(side));
+ $('rearSample').setAttribute('aria-pressed',String(!side));
+ $('exampleBody').replaceChildren();
+ poseView.render($('exampleBody'),poseView.demo(side),30,null,'open');
+}
+$('poseExample').ontoggle=()=>{if($('poseExample').open&&!$('exampleBody').children.length)demoPose(true)};
+$('sideSample').onclick=()=>demoPose(true);
+$('rearSample').onclick=()=>demoPose(false);
 name.onfocus=()=>name.select();
 distance(30);recent();screen('home');
  window.addEventListener('bike-import',recent);

@@ -1,5 +1,5 @@
 <!doctype html><html lang="zh-Hant"><meta charset="utf-8"><meta name="referrer" content="no-referrer"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; connect-src 'self' blob:; img-src 'self' data: blob:; media-src 'self' blob:; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>BikeLab Duo 0.6｜個人成長與整批分析</title>
+<title>BikeLab Duo 0.7｜姿勢分析與個人成長</title>
 <style>
 *{box-sizing:border-box}body{margin:0;background:#eef1ee;color:#142f33;font:16px/1.55 system-ui,"Microsoft JhengHei",sans-serif;font-variant-numeric:tabular-nums}
 header{background:#102f33;color:white;padding:20px 5% 32px}.line,main{max-width:1100px;margin:auto}.line,.row{display:flex;align-items:center;gap:9px;flex-wrap:wrap}.line{justify-content:space-between}.brand{font:bold italic 26px Arial;letter-spacing:-1px}.brand span{color:#c4f46c}main{padding:0 14px 40px;margin-top:-15px}.card{background:white;border-radius:17px;padding:20px;margin-bottom:14px;box-shadow:0 2px 6px #234b4010}
@@ -60,7 +60,7 @@ select{appearance:none;padding-right:28px;background-image:linear-gradient(45deg
 @media(max-width:520px){.pair,#steps button{font-size:14px}.welcome{padding:13px 15px}#steps .row{flex-wrap:wrap}}
 </style>
 <link rel="stylesheet" href="quick.css?v=050"><link rel="stylesheet" href="batch.css?v=050">
-<link rel="stylesheet" href="growth.css?v=060">
+<link rel="stylesheet" href="growth.css?v=060"><link rel="stylesheet" href="posture.css?v=070">
 <body class="simple">
 <div id="quick">
  <div class="top"><div><button class="brand" id="qHome">BikeLab <span>Duo</span></button><button id="advanced">進階模式</button></div></div>
@@ -88,13 +88,18 @@ select{appearance:none;padding-right:28px;background-image:linear-gradient(45deg
     <input type="file" id="multiFile" class="file" accept="video/*" multiple>
     <input type="file" id="qFile" class="file" accept="video/*" multiple>
     <button id="continueBatch" hidden>繼續上次的分析</button>
-    <button class="choose" id="pickVideo"><strong>單片快看</strong><small>點車手看連蹬步頻</small></button>
+    <button class="choose" id="pickVideo"><strong>單片快看</strong><small>看步頻與姿勢</small></button>
     <button class="choose" id="qTimer"><strong>只記秒數</strong><small>填兩個計時讀數</small>
      <svg class="clock" viewBox="0 0 56 64" stroke="#0c6b5a" stroke-width="4" fill="none" stroke-linecap="round" aria-hidden="true"><circle cx="28" cy="36" r="22" fill="#e1f5df"/><path d="M21 4h14M28 4v8M45 18l5-5M28 36l10-11"/><circle cx="28" cy="36" r="2" fill="#0c6b5a"/></svg>
     </button>
    </div>
-   <p class="note">影片只在裝置上處理，紀錄留在這個瀏覽器。<br>BikeLab Duo 0.6</p>
+   <p class="note">影片只在裝置上處理，紀錄留在這個瀏覽器。<br>BikeLab Duo 0.7</p>
    <button id="growthBtn"><svg viewBox="0 0 40 40" fill="none" stroke="#116653" stroke-linecap="round" stroke-width="2.4" aria-hidden="true"><rect x="1" y="1" width="38" height="38" rx="12" fill="#c7f775" stroke="none"/><path d="M8 29h24M9 23l7-8 6 4 9-10M24 9h7v7" stroke-linejoin="round"/></svg><div><strong>個人成長</strong><small>進步曲線、最快配對與教練報告</small></div></button>
+   <details id="poseExample"><summary>試看側拍與背拍姿勢</summary>
+    <p class="note">模擬資料 · 不會存入訓練紀錄。</p>
+    <div class="poseTabs"><button id="sideSample">側拍範例</button><button id="rearSample">背拍範例</button></div>
+    <div id="exampleBody"></div>
+   </details>
    <button id="pastBatches" class="link" hidden>已存的整批報告</button>
    <div class="divider"><div class="inline"><h2>最近練習</h2><button class="link" id="qAll">全部紀錄</button></div><div id="qRecent"></div></div>
   </section>
@@ -122,7 +127,7 @@ select{appearance:none;padding-right:28px;background-image:linear-gradient(45deg
   </section>
   <section id="instant" hidden>
    <div id="cadenceCard" aria-live="polite"></div>
-   <div id="trackLoss" class="status" hidden></div>
+   <div id="qPosture"></div><div id="trackLoss" class="status" hidden></div>
    <div class="row" id="autoActions">
     <button id="replayRun">慢放這段</button><button id="retryRun">重選車手</button>
    </div>
@@ -156,13 +161,13 @@ select{appearance:none;padding-right:28px;background-image:linear-gradient(45deg
  </div>
 </div>
 
-<header><div class="line"><div class="brand">BikeLab <span>Duo</span> <small style="display:inline;color:#c4f46c">0.6</small></div><nav><button id="simpleMode">簡易模式</button><button id="fieldMode" class="on">現場快記</button> <button id="deskMode">影片複核</button> <button id="trendMode">個人趨勢</button></nav></div></header>
+<header><div class="line"><div class="brand">BikeLab <span>Duo</span> <small style="display:inline;color:#c4f46c">0.7</small></div><nav><button id="simpleMode">簡易模式</button><button id="fieldMode" class="on">現場快記</button> <button id="deskMode">影片複核</button> <button id="trendMode">個人趨勢</button></nav></div></header>
 <main>
 <section class="card welcome">
 <details id="guide"><summary>第一次使用？看操作說明</summary>
 <h2>只記秒數</h2>
 <p>每趟按「新一趟」，輸入固定代號、距離和同一趟的兩個累計秒數。後段步數只算 10 米到終點，左右腳各蹬一次算兩步。沒數步就留白。</p>
-<h2>從影片算步頻和步幅</h2>
+<h2>查看姿勢</h2><p>從「單片快看」點選車手。完成後展開「姿勢分析」，拖曳角度曲線下方的滑桿回看原片。側拍請讓全身入鏡，背拍請保持鏡頭水平。舊影片需要重新分析才會有姿勢數據。</p><h2>從影片算步頻和步幅</h2>
 <ol><li>先填選手代號和距離。沒有計時器時，兩個秒數都留空。</li>
 <li>開「影片複核」選原片。按「BikeLab AI 偵測」，框選車手、選擇時段、開始分析，完成後帶回步伐。也能直接逐步按左腳、右腳。</li>
 <li>暫停在同一輪胎分別通過起點、10 米和終點的時刻，依次按三個「標」按鈕。核對腳別、漏步與滑行後勾選「已核對」。</li>
@@ -292,6 +297,7 @@ select{appearance:none;padding-right:28px;background-image:linear-gradient(45deg
     <h2>逐趟比較</h2><label>和最快的完整紀錄比較<select id="gOther"></select></label>
     <div id="gContrast"></div>
    </section>
+   <section class="g-box" id="gPose" hidden></section>
    <section class="g-box" id="gDetails">
     <small class="g-print-label"></small>
     <div class="g-line"><h2>每趟明細</h2><button id="gExportCsv">下載 CSV</button></div>
@@ -305,4 +311,4 @@ select{appearance:none;padding-right:28px;background-image:linear-gradient(45deg
   </details>
  </div>
 </section>
-<script src="duo.js"></script><script src="motion.js"></script><script src="automatic.js?v=050"></script><script src="rear.js?v=050"></script><script src="app.js?v=050"></script><script src="motion-ui.js"></script><script src="insights.js"></script><script src="display.js?v=050"></script><script src="analyse.js?v=050"></script><script src="session.js?v=050"></script><script src="batch.js?v=060"></script><script src="quick.js?v=060"></script><script src="growth.js?v=060"></script><script src="growth-view.js?v=060"></script></body></html>
+<script src="posture.js?v=070"></script><script src="posture-view.js?v=070"></script><script src="duo.js"></script><script src="motion.js"></script><script src="automatic.js?v=050"></script><script src="rear.js?v=050"></script><script src="app.js?v=070"></script><script src="motion-ui.js"></script><script src="insights.js"></script><script src="display.js?v=050"></script><script src="analyse.js?v=050"></script><script src="session.js?v=070"></script><script src="batch.js?v=070"></script><script src="quick.js?v=070"></script><script src="growth.js?v=060"></script><script src="growth-view.js?v=070"></script></body></html>
