@@ -1,5 +1,5 @@
 <!doctype html><html lang="zh-Hant"><meta charset="utf-8"><meta name="referrer" content="no-referrer"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; connect-src 'self' blob:; img-src 'self' data: blob:; media-src 'self' blob:; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>BikeLab Duo 0.5｜整批訓練分析</title>
+<title>BikeLab Duo 0.6｜個人成長與整批分析</title>
 <style>
 *{box-sizing:border-box}body{margin:0;background:#eef1ee;color:#142f33;font:16px/1.55 system-ui,"Microsoft JhengHei",sans-serif;font-variant-numeric:tabular-nums}
 header{background:#102f33;color:white;padding:20px 5% 32px}.line,main{max-width:1100px;margin:auto}.line,.row{display:flex;align-items:center;gap:9px;flex-wrap:wrap}.line{justify-content:space-between}.brand{font:bold italic 26px Arial;letter-spacing:-1px}.brand span{color:#c4f46c}main{padding:0 14px 40px;margin-top:-15px}.card{background:white;border-radius:17px;padding:20px;margin-bottom:14px;box-shadow:0 2px 6px #234b4010}
@@ -60,6 +60,7 @@ select{appearance:none;padding-right:28px;background-image:linear-gradient(45deg
 @media(max-width:520px){.pair,#steps button{font-size:14px}.welcome{padding:13px 15px}#steps .row{flex-wrap:wrap}}
 </style>
 <link rel="stylesheet" href="quick.css?v=050"><link rel="stylesheet" href="batch.css?v=050">
+<link rel="stylesheet" href="growth.css?v=060">
 <body class="simple">
 <div id="quick">
  <div class="top"><div><button class="brand" id="qHome">BikeLab <span>Duo</span></button><button id="advanced">進階模式</button></div></div>
@@ -92,7 +93,8 @@ select{appearance:none;padding-right:28px;background-image:linear-gradient(45deg
      <svg class="clock" viewBox="0 0 56 64" stroke="#0c6b5a" stroke-width="4" fill="none" stroke-linecap="round" aria-hidden="true"><circle cx="28" cy="36" r="22" fill="#e1f5df"/><path d="M21 4h14M28 4v8M45 18l5-5M28 36l10-11"/><circle cx="28" cy="36" r="2" fill="#0c6b5a"/></svg>
     </button>
    </div>
-   <p class="note">影片只在裝置上處理，紀錄留在這個瀏覽器。<br>BikeLab Duo 0.5</p>
+   <p class="note">影片只在裝置上處理，紀錄留在這個瀏覽器。<br>BikeLab Duo 0.6</p>
+   <button id="growthBtn"><svg viewBox="0 0 40 40" fill="none" stroke="#116653" stroke-linecap="round" stroke-width="2.4" aria-hidden="true"><rect x="1" y="1" width="38" height="38" rx="12" fill="#c7f775" stroke="none"/><path d="M8 29h24M9 23l7-8 6 4 9-10M24 9h7v7" stroke-linejoin="round"/></svg><div><strong>個人成長</strong><small>進步曲線、最快配對與教練報告</small></div></button>
    <button id="pastBatches" class="link" hidden>已存的整批報告</button>
    <div class="divider"><div class="inline"><h2>最近練習</h2><button class="link" id="qAll">全部紀錄</button></div><div id="qRecent"></div></div>
   </section>
@@ -154,7 +156,7 @@ select{appearance:none;padding-right:28px;background-image:linear-gradient(45deg
  </div>
 </div>
 
-<header><div class="line"><div class="brand">BikeLab <span>Duo</span> <small style="display:inline;color:#c4f46c">0.5</small></div><nav><button id="simpleMode">簡易模式</button><button id="fieldMode" class="on">現場快記</button> <button id="deskMode">影片複核</button> <button id="trendMode">個人趨勢</button></nav></div></header>
+<header><div class="line"><div class="brand">BikeLab <span>Duo</span> <small style="display:inline;color:#c4f46c">0.6</small></div><nav><button id="simpleMode">簡易模式</button><button id="fieldMode" class="on">現場快記</button> <button id="deskMode">影片複核</button> <button id="trendMode">個人趨勢</button></nav></div></header>
 <main>
 <section class="card welcome">
 <details id="guide"><summary>第一次使用？看操作說明</summary>
@@ -231,6 +233,7 @@ select{appearance:none;padding-right:28px;background-image:linear-gradient(45deg
 <div id="curve"></div></section>
 <section id="trends" class="card">
 <div class="tag">個人趨勢</div><h2>哪一趟跑得最快？</h2>
+<button id="growthAdvanced">查看個人成長與教練報告</button>
 <div id="trendSelect">
 <label>選手<select id="person"></select></label>
 <label>全程<select id="course"><option value="30">30 米</option><option value="50">50 米</option></select></label>
@@ -245,4 +248,61 @@ select{appearance:none;padding-right:28px;background-image:linear-gradient(45deg
 </section>
 </main><div id="toast" role="status" hidden></div>
 <dialog id="model"><div class="row"><button id="close">返回</button><button id="take" class="primary">帶回這次的步伐</button></div><small id="tip">框選選手，選取含起跑與終點的區間，執行分析後帶回步伐。</small><iframe id="engine" title="BikeLab 姿勢分析"></iframe></dialog>
-<script src="duo.js"></script><script src="motion.js"></script><script src="automatic.js?v=050"></script><script src="rear.js?v=050"></script><script src="app.js?v=050"></script><script src="motion-ui.js"></script><script src="insights.js"></script><script src="display.js?v=050"></script><script src="analyse.js?v=050"></script><script src="session.js?v=050"></script><script src="batch.js?v=050"></script><script src="quick.js?v=050"></script></body></html>
+<section id="growth" hidden aria-label="個人成長分析">
+ <div class="g-top"><div class="g-line"><button id="gClose">返回</button><h1>個人成長</h1><button id="gDemo">看範例</button></div></div>
+ <div class="g-wrap">
+  <div class="g-line g-tools">
+   <span class="brand">BikeLab <span>Duo</span></span>
+   <button id="gPrint">教練報告 · PDF</button>
+  </div>
+  <div id="gSample" class="status" hidden>模擬紀錄 · 只示範操作，不會存進你的歷史。</div>
+  <div id="gFilter">
+   <div class="g-grid"><label>車手<select id="gRider"></select></label>
+    <label>全程距離<select id="gCourse"><option value="30">30 米</option><option value="50">50 米</option></select></label>
+    <label>分析區間<select id="gLeg"><option value="all">全程</option><option value="first">前 10 米</option><option value="last">後段</option></select></label>
+    <label>計時來源<select id="gMethod"><option value="field">計時器</option><option value="video">已核對影片</option><option value="pose">影片 · 網頁模型</option><option value="gpu">影片 · GPU</option><option value="manual">影片 · 手動標記</option></select></label>
+   </div>
+   <details id="gDates"><summary id="gDateText">全部練習日期</summary>
+    <div class="g-grid"><label>開始日期<input id="gFrom" type="date"></label><label>結束日期<input id="gTo" type="date"></label></div>
+    <button id="gReset">顯示全部日期</button>
+   </details>
+  </div>
+  <div id="gReportTitle"></div>
+  <div id="gEmpty" hidden></div>
+  <div id="gDashboard">
+   <section class="g-banner"><div id="gHero"></div><div id="gMeta"></div></section>
+   <section class="g-box">
+    <div class="g-line"><h2>練習趨勢</h2><select id="gMetric" aria-label="圖表項目"><option value="seconds">秒數</option><option value="speed">均速</option><option value="rate">步頻</option><option value="length">平均步幅</option></select></div>
+    <div id="gUnits" class="g-tabs"><button data-unit="day">每天</button><button data-unit="week">每週</button><button data-unit="month">每月</button></div>
+    <div id="gLegend"></div>
+    <div id="gChart"></div>
+    <div id="gPeriodLine" class="g-line"><button id="gPrevious" aria-label="上一期">上一期</button><span id="gSelected"></span><button id="gNext" aria-label="下一期">下一期</button></div>
+    <div id="gComparison" aria-live="polite"></div>
+    <div id="gBreakdown" hidden></div>
+    <small id="gMethodNote"></small>
+   </section>
+   <section class="g-box" id="gPairCard">
+    <small class="g-print-label"></small>
+    <h2>最快一趟的步頻與步幅</h2>
+    <div id="gPair"></div><div id="gPlot"></div>
+    <div id="gPattern"></div>
+    <small>平均步幅是該段距離除以步數，包含滑行。最快一趟的配對只描述這次紀錄，無法單獨證明哪種動作最有效。</small>
+   </section>
+   <section class="g-box" id="gVersus">
+    <h2>逐趟比較</h2><label>和最快的完整紀錄比較<select id="gOther"></select></label>
+    <div id="gContrast"></div>
+   </section>
+   <section class="g-box" id="gDetails">
+    <small class="g-print-label"></small>
+    <div class="g-line"><h2>每趟明細</h2><button id="gExportCsv">下載 CSV</button></div>
+    <div id="gTable"></div><small id="gFoot"></small>
+   </section>
+  </div>
+  <details id="gTransfer"><summary>移轉紀錄到另一部裝置</summary>
+   <p>匯出目前車手全部日期、距離和來源的紀錄，包含備註及標記，不含原片。請妥善保管檔案。換裝置後匯入，重複趟次保留本機版本。</p>
+   <div class="g-line"><button id="gBackup">匯出車手紀錄</button><label class="btn">匯入紀錄<input class="file" id="gRestore" type="file" accept=".json,application/json"></label></div>
+   <p id="gImportMsg" role="status"></p>
+  </details>
+ </div>
+</section>
+<script src="duo.js"></script><script src="motion.js"></script><script src="automatic.js?v=050"></script><script src="rear.js?v=050"></script><script src="app.js?v=050"></script><script src="motion-ui.js"></script><script src="insights.js"></script><script src="display.js?v=050"></script><script src="analyse.js?v=050"></script><script src="session.js?v=050"></script><script src="batch.js?v=060"></script><script src="quick.js?v=060"></script><script src="growth.js?v=060"></script><script src="growth-view.js?v=060"></script></body></html>

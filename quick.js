@@ -384,6 +384,7 @@ function showResults(warning=''){
   const info=document.createElement('small');info.textContent='每步距離是分段平均，含滑行。';holder.append(info);
  }
  $('qEdit').hidden=!q;
+ if(!review)btn('qStats','查看個人成長',()=>window.showGrowth(record.rider,record.finish),'action').id='qGrowth';
  if(!review)return;
  const count=inspect(q).length,ok=results.every(x=>x.n>0);
  $('qVerified').closest('label').hidden=!ok;
@@ -409,4 +410,5 @@ $('qSave').onclick=()=>{
 };
 name.onfocus=()=>name.select();
 distance(30);recent();screen('home');
+ window.addEventListener('bike-import',recent);
 })();

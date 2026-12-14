@@ -277,6 +277,7 @@ const batchUI=(()=>{
    localStorage.removeItem(draftKey);job=null;files.clear();links();historyUI();refreshPeople();
    report(records,basis);notify('已存到本機，可從首頁的整批報告重開。');
   },'action','bSave'));
+  if(!job)buttons.append(action('查看這位車手的成長',()=>window.showGrowth(first.rider,first.finish),'action','bGrowth'));
   buttons.append(action('下載整批 CSV',()=>{
    const a=el('a');a.download='BikeLab-'+first.date+'-'+first.finish+'m.csv';
    a.href=URL.createObjectURL(new Blob([training.csv(records)],{type:'text/csv;charset=utf-8'}));
@@ -467,5 +468,6 @@ const batchUI=(()=>{
  }
 
  links();
+ window.addEventListener('bike-import',links);
  return {open};
 })();
