@@ -3,6 +3,7 @@
 const video=$('qVideo'),msg=$('qMsg'),name=$('qName');
 let page='home',course=30,record=null,film=null,point=null,step=0,until=null,task=null,changed=false;
 let automatic=false,run=null,hints=null,scanStart=0,scanEnd=0,cache=null;
+let footIndex=0;
 function screen(next){
  page=next;msg.textContent='';
  video.className=next==='pick'?'pick':next==='instant'?'summary':'';
@@ -121,7 +122,13 @@ video.onerror=()=>{
  if(!film)return;
  changed=false;home();msg.textContent='這個瀏覽器無法播放原片。請試用 Safari，或選 H.264 的 MP4。';
 };
-video.onloadedmetadata=()=>{$('qSeek').max=video.duration;clock()};
+video.onloadedmetadata=()=>{
+ if(!video.videoWidth||!video.videoHeight){
+  if(!film)return;
+  changed=false;home();msg.textContent='只讀到片長，沒有影像。請用 Safari 或選擇 H.264 格式的 MP4。';return;
+ }
+ $('qSeek').max=video.duration;clock()
+};
 function clock(){
  if(!film)return;
  const t=video.currentTime;
@@ -234,7 +241,7 @@ async function runAnalysis(){
  frame.setAttribute('aria-hidden','true');frame.tabIndex=-1;frame.title='本機計步';
  let timer,deadline;
  const loadEngine=new Promise((resolve,reject)=>{
-  frame.onload=resolve;frame.onerror=reject;frame.src='engine.html?v=042';$('quick').append(frame);
+  frame.onload=resolve;frame.onerror=reject;frame.src='engine.html?v=043';$('quick').append(frame);
  });
  const stopped=new Promise((resolve,reject)=>job.signal.addEventListener('abort',()=>reject(Error('cancelled'))));
  const timeout=new Promise((resolve,reject)=>deadline=setTimeout(()=>reject(Error('timeout')),480000));
@@ -254,7 +261,7 @@ async function runAnalysis(){
   const state=w.__bikeLab;
   if(state?.A&&state.rawFrames?.length){
    const original=analysisData(state);
-   const data=automatic?recoverFast(state,original):original;
+   const data=automatic?rearContacts(state,recoverFast(state,original)):original;
    validate({...record,review:{...record.review,...data}});
    Object.assign(record.review,data);
    if(automatic){
@@ -285,6 +292,8 @@ function instantResult(warning){
  $('qFinish').hidden=!run;
  $('qSave').textContent='儲存步頻估計';
  $('replayRun').hidden=!run;
+ $('footReview').open=false;$('footReview').hidden=!cache?.rear||!run;
+ $('trackLoss').hidden=true;
  $('autoLines').hidden=!hints;
  const box=$('cadenceCard');box.replaceChildren();
  if(!run){
@@ -292,6 +301,19 @@ function instantResult(warning){
   changed=false;return;
  }
  seek(run.from);
+ footIndex=record.review.events.findIndex(e=>e.t===run.from);
+ if(cache.rear){
+  const pending=record.review.events.findIndex(e=>e.sidePending);
+  if(pending>=0)footIndex=pending;
+  $('footReview').querySelector('summary').textContent=pending<0?'核對左右腳':'核對左右腳 · '+cache.contactStats.pending+' 步待確認';
+ }
+ const {start,fps,bits}=cache.samples;
+ const lost=[...bits.matchAll(/0+/g)].find(m=>m.index>0&&m[0].length>=fps*.5);
+ if(lost){
+  const a=start+lost.index/fps,b=start+(lost.index+lost[0].length)/fps;
+  $('trackLoss').hidden=false;
+  $('trackLoss').textContent=fmt(a)+' 至 '+fmt(b)+' 秒未追到車手。這段無法判定步數。';
+ }
  const card=document.createElement('div');card.className='result';
  card.innerHTML='<small>最長連蹬 · AI 估計</small><b>'+fmt(run.rate)+' 步／秒</b><p>'+fmt(run.from,2)+' 至 '+fmt(run.to,2)+' 秒，共 '+run.count+' 步</p>';
  box.append(card);
@@ -304,7 +326,7 @@ function instantResult(warning){
   box.append(tiles);
  }
  const help=document.createElement('small');
- help.textContent=(cache.doublePeriod?'鞋部交替節奏估計，':'')+'請慢放核對選手與步數。'+(hints?'過線位置仍待核對。':'未確認三條線，暫不估算步幅和速度。');
+ help.textContent=(cache.rear?'背拍腳別由回腿方向估計。':cache.doublePeriod?'鞋部交替節奏估計。':'')+'請慢放核對選手與步數。'+(hints?'過線位置仍待核對。':'未確認三條線，暫不估算步幅和速度。');
  box.append(help);
  if(!hints)return;
  const seen=new Set();$('gatePreviews').replaceChildren();$('acceptLines').disabled=true;
@@ -320,6 +342,31 @@ function instantResult(warning){
   });
  });
 }
+function focusFoot(delta=0){
+ if(page!=='instant'||!cache?.rear||!record.review.events.length)return;
+ const es=record.review.events;
+ footIndex=Math.max(0,Math.min(es.length-1,footIndex+delta));
+ const e=es[footIndex];
+ seek(e.t);
+ $('sideNote').textContent='第 '+(footIndex+1)+' ／ '+es.length+' 步 · '+fmt(e.t,3)+' 秒 · 估計'+(e.foot==='L'?'左':'右')+'腳'+(e.sidePending?'，畫面證據不足，請確認。':'。');
+ $('earlierStep').disabled=footIndex===0;
+ $('laterStep').disabled=footIndex===es.length-1;
+ $('swapFeet').textContent=record.review.swapped?'還原整趟腳別':'整趟左右互換';
+}
+$('footReview').ontoggle=()=>{if($('footReview').open)focusFoot()};
+$('earlierStep').onclick=()=>focusFoot(-1);
+$('laterStep').onclick=()=>focusFoot(1);
+$('watchStep').onclick=()=>{
+ const t=record.review.events[footIndex].t;
+ seek(Math.max(scanStart,t-.18));until=Math.min(scanEnd,t+.18);
+ video.playbackRate=.25;video.play().catch(()=>msg.textContent='請等影片載入後再試。');
+ video.scrollIntoView({block:'nearest'});
+};
+$('swapFeet').onclick=()=>{
+ swapAutoFeet(record.review);cache.events=record.review.events;cache.swapped=record.review.swapped;
+ changed=true;$('qFinish').hidden=false;$('qPrompt').textContent='連續蹬地的步頻';
+ $('qReturn').textContent='回首頁';focusFoot();
+};
 function playPart(j){
  const gates=record.review.gates;
  seek(gates[j]);until=gates[j+1];play();video.scrollIntoView({block:'nearest'});
@@ -351,7 +398,7 @@ function showResults(warning=''){
  $('qWarnings').textContent=warning||(!ok?'至少一段未抓到步伐。可以先存秒數，或按下方修正。':
   count?'有 '+count+' 處需要留意，可能是滑行、漏步或過線附近的步伐。請先慢放確認。':'請先核對步數，確認後顯示步頻和每步距離。');
  $('qWarnings').hidden=q.checked;
- if(q.doublePeriod&&!q.checked)$('qWarnings').textContent='以鞋部交替估計，峰值可能與接地時刻不同。請慢放核對過線附近的步數與左右腳。'+$('qWarnings').textContent;
+ if((q.doublePeriod||q.rear)&&!q.checked)$('qWarnings').textContent='以鞋部交替估計，候選時刻可能與接地不同。請慢放核對過線附近的步數與左右腳。'+$('qWarnings').textContent;
  $('qSave').textContent=q.checked?'儲存這一趟':'先存秒數，稍後核對';
 }
 $('qVerified').onchange=()=>{

@@ -95,6 +95,7 @@ for(const key of ['film','camera']){
 }
 v.onloadedmetadata=()=>{
  if(!source)return;
+ if(!v.videoWidth||!v.videoHeight){v.onerror();return}
  const file=source;fingerprint(file).then(hash=>{
   if(file!==source)return;
   if(r.review&&[...r.review.gates,...r.review.events.map(e=>e.t)].some(x=>x>v.duration+.05)){notify('標記超出原片時間，請檢查紀錄');return}
@@ -124,7 +125,7 @@ function drawEvents(){
  q.events.forEach((e,i)=>{
   let row=document.createElement('div');row.className='row';row.id='evt'+i;$('steps').append(row);
   btn(row.id,(i+1)+' · '+fmt(e.t,3)+' s'+(e.auto?(e.gpuT!=null?' 校正':' AI'):e.gpuT!=null?' 已定位':''),()=>jump(e.t),e.auto?'auto':'');
-  btn(row.id,e.foot==='L'?'左':'右',()=>edit(z=>z.events[i]={foot:e.foot==='L'?'R':'L',t:e.t,xy:e.xy}));
+  btn(row.id,(e.foot==='L'?'左':'右')+(e.sidePending?'？':''),()=>edit(z=>z.events[i]={foot:e.foot==='L'?'R':'L',t:e.t,xy:e.xy}));
   btn(row.id,'移到此格',()=>edit(z=>relocate(z,i,v.currentTime)));
   btn(row.id,'刪除',()=>edit(z=>z.events.splice(i,1)))
  })

@@ -65,6 +65,12 @@ body.simple>header,body.simple>main,body:not(.simple)>#quick{display:none}
 #quick #qVideo.pick{cursor:crosshair}
 #quick #qVideo.summary{max-height:26svh}
 #quick #qVideo.focused{max-height:48svh}
+#quick #footReview{border-radius:14px;padding:0 14px;background:#fff;margin:12px 0}
+#quick #footReview summary{color:#16594e;padding:13px 0;font-size:16px}
+#quick #footReview[open]{padding-bottom:14px}
+#quick #footReview .row button{font-size:14px;padding:7px 6px}
+#quick #sideNote{margin:0 0 9px}
+#quick #footReview small{margin-top:8px}
 #quick .quiet{display:block;width:100%;margin-top:8px;font-size:15px}
 #quick .check{font-size:15px}
 #quick .check input{flex:none;margin:0 8px 0 0}

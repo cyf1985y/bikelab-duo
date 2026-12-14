@@ -1693,7 +1693,19 @@ function snapBox(b, W, H, T = TRACK_T) {
  * Per frame i: box = tr.boxFor(i) (crop to draw), then { rec, lm } = tr.step(i, landmarksOrNull);
  * lm is non-null only when the frame may be analysed. tr.finalize() returns the summary.
  */
-function createTracker({ W, H, start, anchors = [], T = TRACK_T }) {
+// A moving camera or a receding rider can shrink faster than the five-frame
+// reference. Require four adjacent detections and agreement in both scales.
+function receding(hist,f,i) {
+  const a=hist.slice(-4), last=a[3];
+  if(!last || last.i!==i-1 || f.lowerVisible<4 || !f.coreOk) return false;
+  if(Math.hypot(f.tx-last.tx,f.ty-last.ty)>.35*last.torso)return false;
+  for(const key of ['torso','ext']){
+    if(!(last[key]<a[0][key]*.82 && f[key]>=last[key]*.7 && f[key]<=last[key]*1.08))return false;
+    if(a.some((h,j)=>h.i!==i-4+j || (j>0 && h[key]>a[j-1][key]*1.06)))return false;
+  }
+  return true;
+}
+function createTracker({ W, H, start, anchors = [], T = TRACK_T, followScale=false }) {
   const big = Math.max(W, H);
   const anchorAt = new Map(anchors.map(a => [a.i, a]));
   const log = [], cand = [];
@@ -1760,7 +1772,9 @@ function createTracker({ W, H, start, anchors = [], T = TRACK_T }) {
       } else if (good) {   // continuity with the last accepted frame (also when re-acquiring)
         const p = predicted(gap), s = f.torso / torsoRef(), lim = 1 + T.scaleBase + T.scaleGrow * gap;
         far = Math.hypot(f.tx - p.tx, f.ty - p.ty) > allowed(gap);
-        const sizeOff = s > lim || s < 1 / lim;
+        const shrinking=followScale && !far && state==='locked' && s<1/lim && receding(hist,f,i);
+        if(shrinking)reasons.push('steady-recession');
+        const sizeOff = s > lim || (s < 1 / lim && !shrinking);
         if (state === 'reacquiring' || state === 'lost') {
           if (gap - 1 > T.autoReacquireMax) reasons.push('reacquire-too-late');
           else if (far || sizeOff) reasons.push('reacquire-outside-prediction');
@@ -2853,6 +2867,10 @@ function fileFingerprint(f){
     return edits.videoIdFromSample({size:sz, head, mid, tail}); })().catch(()=>'weak:'+f.name+':'+sz+':'+f.lastModified);
 }
 vid.addEventListener('loadedmetadata',async()=>{
+  if(!vid.videoWidth||!vid.videoHeight){
+    $('srcFlag').textContent='無法解碼影像，請改用 Safari 或 H.264 的 MP4。';
+    vid.dispatchEvent(new Event('error'));return;
+  }
   S.W=vid.videoWidth; S.H=vid.videoHeight; fitCanvas();
   $('t0').value=0; $('t1').value=Math.min(vid.duration,12).toFixed(1); $('t1').max=vid.duration.toFixed(1);
   $('runBtn').disabled=false; enableNav(true); renderStride(); drawChart();
@@ -2981,7 +2999,7 @@ function makeTracker(t0, t1, fps){
   const n=Math.floor((t1-t0)*fps)+1, idx=t=>Math.round((t-t0)*fps), anchors=[];
   if(L.ref){ const i=idx(L.ref.t); if(i>0 && i<n) anchors.push({ i, rect:L.ref.rect, source:'reference' }); }
   for(const a of L.anchors){ const i=idx(a.t); if(i>0 && i<n && !anchors.some(x=>x.i===i)) anchors.push({ i, rect:a.rect, source:'manual' }); }
-  return tracker.createTracker({ W:S.W, H:S.H, start, anchors });
+  return tracker.createTracker({ W:S.W, H:S.H, start, anchors, followScale:!!S.scanLines });
 }
 /** identity answers belong to one analysis setting (video, range, fps, engine, lock) and live for this session only */
 function idKey(){ return [S.videoId, S.t0, S.t1, S.fps, S.engine, S.track? JSON.stringify(S.track.lock) : ''].join('|'); }

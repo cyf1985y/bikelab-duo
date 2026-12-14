@@ -1,5 +1,5 @@
 <!doctype html><html lang="zh-Hant"><meta charset="utf-8"><meta name="referrer" content="no-referrer"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; connect-src 'self' blob:; img-src 'self' data: blob:; media-src 'self' blob:; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>BikeLab Duo 0.4｜滑步車練習</title>
+<title>BikeLab Duo 0.4.3｜滑步車練習</title>
 <style>
 *{box-sizing:border-box}body{margin:0;background:#eef1ee;color:#142f33;font:16px/1.55 system-ui,"Microsoft JhengHei",sans-serif;font-variant-numeric:tabular-nums}
 header{background:#102f33;color:white;padding:20px 5% 32px}.line,main{max-width:1100px;margin:auto}.line,.row{display:flex;align-items:center;gap:9px;flex-wrap:wrap}.line{justify-content:space-between}.brand{font:bold italic 26px Arial;letter-spacing:-1px}.brand span{color:#c4f46c}main{padding:0 14px 40px;margin-top:-15px}.card{background:white;border-radius:17px;padding:20px;margin-bottom:14px;box-shadow:0 2px 6px #234b4010}
@@ -59,7 +59,7 @@ dialog{border:0;border-radius:14px;width:97vw;height:96vh;padding:12px}dialog::b
 select{appearance:none;padding-right:28px;background-image:linear-gradient(45deg,transparent 50%,#195a53 50%),linear-gradient(135deg,#195a53 50%,transparent 50%);background-position:calc(100% - 15px) center,calc(100% - 10px) center;background-size:5px 5px;background-repeat:no-repeat}
 @media(max-width:520px){.pair,#steps button{font-size:14px}.welcome{padding:13px 15px}#steps .row{flex-wrap:wrap}}
 </style>
-<link rel="stylesheet" href="quick.css?v=042">
+<link rel="stylesheet" href="quick.css?v=043">
 <body class="simple">
 <div id="quick">
  <div class="top"><div><button class="brand" id="qHome">BikeLab <span>Duo</span></button><button id="advanced">進階模式</button></div></div>
@@ -89,7 +89,7 @@ select{appearance:none;padding-right:28px;background-image:linear-gradient(45deg
      <svg class="clock" viewBox="0 0 56 64" stroke="#0c6b5a" stroke-width="4" fill="none" stroke-linecap="round" aria-hidden="true"><circle cx="28" cy="36" r="22" fill="#e1f5df"/><path d="M21 4h14M28 4v8M45 18l5-5M28 36l10-11"/><circle cx="28" cy="36" r="2" fill="#0c6b5a"/></svg>
     </button>
    </div>
-   <p class="note">影片留在你的裝置上，紀錄只存在這個瀏覽器。</p>
+   <p class="note">影片留在你的裝置上，紀錄只存在這個瀏覽器。<br>BikeLab Duo 0.4.3</p>
    <div class="divider"><div class="inline"><h2>最近練習</h2><button class="link" id="qAll">全部紀錄</button></div><div id="qRecent"></div></div>
   </section>
   <section id="qField" hidden>
@@ -115,9 +115,16 @@ select{appearance:none;padding-right:28px;background-image:linear-gradient(45deg
   </section>
   <section id="instant" hidden>
    <div id="cadenceCard" aria-live="polite"></div>
+   <div id="trackLoss" class="status" hidden></div>
    <div class="row" id="autoActions">
     <button id="replayRun">慢放這段</button><button id="retryRun">重選車手</button>
    </div>
+   <details id="footReview" hidden><summary>核對左右腳</summary>
+    <p id="sideNote" class="note"></p>
+    <div class="row"><button id="earlierStep">上一步</button><button id="watchStep">慢放這一步</button><button id="laterStep">下一步</button></div>
+    <button class="quiet" id="swapFeet">整趟左右互換</button>
+    <small>只有整趟腳別相反時才互換。單一步驟請用進階模式修正。</small>
+   </details>
    <div id="autoLines" hidden>
     <h2>找到三條可能的過線位置</h2>
     <p class="note">依鞋底接近白線的時刻估計。逐一點開，確認前輪是否正好壓線，並確認三條線的實際距離。</p>
@@ -233,4 +240,4 @@ select{appearance:none;padding-right:28px;background-image:linear-gradient(45deg
 </section>
 </main><div id="toast" role="status" hidden></div>
 <dialog id="model"><div class="row"><button id="close">返回</button><button id="take" class="primary">帶回這次的步伐</button></div><small id="tip">框選選手，選取含起跑與終點的區間，執行分析後帶回步伐。</small><iframe id="engine" title="BikeLab 姿勢分析"></iframe></dialog>
-<script src="duo.js"></script><script src="motion.js"></script><script src="automatic.js?v=042"></script><script src="app.js?v=042"></script><script src="motion-ui.js"></script><script src="insights.js"></script><script src="quick.js?v=042"></script></body></html>
+<script src="duo.js"></script><script src="motion.js"></script><script src="automatic.js?v=043"></script><script src="rear.js?v=043"></script><script src="app.js?v=043"></script><script src="motion-ui.js"></script><script src="insights.js"></script><script src="quick.js?v=043"></script></body></html>
