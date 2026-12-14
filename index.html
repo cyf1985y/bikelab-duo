@@ -1,0 +1,153 @@
+<!doctype html><html lang="zh-Hant"><meta charset="utf-8"><meta name="referrer" content="no-referrer"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; connect-src 'self' blob:; img-src 'self' data: blob:; media-src 'self' blob:; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>BikeLab Duo 0.4｜滑步車直線訓練</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#eef1ee;color:#142f33;font:16px/1.55 system-ui,"Microsoft JhengHei",sans-serif;font-variant-numeric:tabular-nums}
+header{background:#102f33;color:white;padding:20px 5% 32px}.line,main{max-width:1100px;margin:auto}.line,.row{display:flex;align-items:center;gap:9px;flex-wrap:wrap}.line{justify-content:space-between}.brand{font:bold italic 26px Arial;letter-spacing:-1px}.brand span{color:#c4f46c}main{padding:0 14px 40px;margin-top:-15px}.card{background:white;border-radius:17px;padding:20px;margin-bottom:14px;box-shadow:0 2px 6px #234b4010}
+h1,h2,p{margin:0 0 10px}h1,h2{font-size:20px}.sub,small,summary{color:#546c6c;font-size:14px}small{display:block}button,select,input,.btn{font:inherit;border-radius:10px;border:1px solid #bfd1cb;padding:10px 12px;background:#fff;color:inherit;min-width:0;min-height:44px}
+button,.btn,summary{cursor:pointer;font-weight:650}button:hover,.btn:hover{border-color:#196d63}button:disabled{opacity:.55;cursor:default}button.on,.primary{background:#105c53;color:white;border-color:#105c53}header button{color:#fff;border:0;background:#284a4e}header .on,.lime{background:#c4f46c;color:#163631;border:0}
+label{display:grid;gap:4px;font-weight:600;font-size:14px}input,select{width:100%;font-size:16px;font-weight:500}
+.grid{display:grid;grid-template-columns:1fr 1.25fr .83fr;gap:10px}.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.entry{display:grid;grid-template-columns:1fr 1.25fr;gap:14px}.tag{font-size:12px;font-weight:800;letter-spacing:1px;color:#10685c}.result{background:#123a3d;color:white;border-radius:12px;padding:16px;margin:10px 0}.result b{color:#c4f46c;font-size:28px}.result small{color:#c4d8d5}
+.results{display:grid;grid-template-columns:1fr 1fr;gap:9px}.split{background:#edf5f2;border-radius:13px;padding:14px}.split>b{font-size:24px}.pair{display:flex;justify-content:space-between;gap:4px;margin-top:7px;font-size:14px}.pair strong{white-space:nowrap}
+.track{background:#c9dbd6;border-radius:5px;margin:9px 0}.track div{background:#168577;height:6px;border-radius:5px}
+hr{border:0;border-top:1px solid #dde6e2;margin:17px 0}.row>*{flex:auto}.file{display:none}.btn{text-align:center;font-size:15px}
+video{width:100%;max-height:50vh;background:#0c2224;border-radius:10px}input[type=range]{accent-color:#126859;padding:0}.status{background:#fff4d7;color:#75491a;padding:9px 12px;border-radius:9px;margin:8px 0;font-size:14px}
+dialog{border:0;border-radius:14px;width:97vw;height:96vh;padding:12px}dialog::backdrop{background:#08262cc9}iframe{border:0;width:100%;height:calc(100% - 95px)}
+#steps{max-height:255px;overflow:auto}#steps .row{padding:4px;flex-wrap:nowrap;border-bottom:1px solid #e8efed}#steps button{min-height:34px;padding:5px;font-size:14px}
+#steps .auto{color:#905d16}.check{display:flex;align-items:center;margin:14px 0}.check input{width:22px;min-height:22px;accent-color:#105c53}
+[hidden]{display:none!important}#toast{position:fixed;bottom:15px;left:50%;transform:translateX(-50%);width:min(90vw,650px);background:#173639;color:white;padding:14px;border-radius:12px;z-index:100}
+@media(max-width:810px){.entry{display:block}.card{padding:15px}.grid{grid-template-columns:1fr 1.2fr}.grid label:last-child{grid-column:1/-1}.split{padding:10px}.pair{flex-wrap:wrap}.line{gap:14px}.line nav{display:flex;gap:6px}h2{font-size:18px}.split>b{font-size:20px}.two{gap:7px}input,select{padding:8px}.row{gap:6px}}
+#queue{margin:16px 0;background:#f2f7f6;border:1px solid #d6e3df;border-radius:14px;padding:14px}
+#queue h2{font-size:17px}#queue select{font-size:14px}#issues{max-height:235px;overflow:auto}
+#issues button{text-align:left;display:block;width:100%;font-size:14px;margin:5px 0;padding:8px 10px}
+#issues .selected{border-color:#00766c;background:#d9ede9}#issueActions button{font-size:14px}
+#issueText{font-size:14px;margin:8px 0}#gpuNote{overflow-wrap:anywhere;margin:8px 0}
+#stampLine{width:100%;height:22px;display:block}#queue .bad{color:#973e19}#filename{overflow-wrap:anywhere}
+#launch{border-top:1px solid #dce7e4;margin-top:15px;padding-top:12px}
+#launch canvas{display:block;max-width:100%;max-height:380px;margin:10px auto;cursor:crosshair}
+#plot{display:block;width:100%;min-height:215px}
+#trendSelect{display:grid;grid-template-columns:repeat(auto-fit,minmax(125px,1fr));gap:10px}
+#trendData{max-height:275px;overflow:auto}
+#trendData table{width:100%;white-space:nowrap;border-collapse:collapse;text-align:right}
+#trendData th,#trendData td{border-bottom:1px solid #dce7e4;padding:7px}
+#trendData th{background:#f0f6f5;position:sticky;top:0}
+#trendData td:first-child,#trendData th:first-child{text-align:left}
+#trendData tr.fast{color:#09594f;background:#e7f6d2;font-weight:bold}
+.timing{padding:12px;border-left:4px solid #28655f;background:#f3f8f5;margin:12px 0}
+.timing b{display:block}
+#trends{scroll-margin-top:12px}
+@media(max-width:520px){header nav button{font-size:14px;padding:9px}.line nav{flex-wrap:wrap}.pair{font-size:13px}#steps button{font-size:13px}}
+#calibrate,#locate{border-top:1px solid #dce7e4;margin-top:14px;padding:14px 0}
+#trackPic{display:block;cursor:crosshair;max-width:100%;max-height:63vh;margin:10px auto}
+#curve svg{width:100%;display:block;margin:6px auto;max-width:780px}
+#curve .scroll{overflow:auto;max-height:295px}
+#curve table{width:100%;border-collapse:collapse;font-size:14px;text-align:right;white-space:nowrap}
+#curve th,#curve td{padding:7px 10px;border-bottom:1px solid #e2ebe7}
+#curve th{position:sticky;top:0;background:#edf5f2}
+#curve td:first-child,#curve th:first-child{text-align:left}
+#curve button{font-size:14px;padding:5px 9px;min-height:36px}
+#curve tr.hit{background:#e9f8d4}
+#curve .result b{font-size:21px}
+#curve svg text{font:13px system-ui;fill:#466562}
+#curveBox,#trends,.entry>div{min-width:0}
+#curveBox summary{padding:10px 0}
+
+.welcome{background:#f6fcf8;border:1px solid #d4e6df;padding:15px 20px}
+.welcome summary{color:#0d5b51;font-size:16px;min-height:32px}
+.welcome h2{font-size:17px;margin:16px 0 6px}
+.welcome li{margin:6px 0}.welcome ol{padding-left:23px;margin-top:4px}
+select{appearance:none;padding-right:28px;background-image:linear-gradient(45deg,transparent 50%,#195a53 50%),linear-gradient(135deg,#195a53 50%,transparent 50%);background-position:calc(100% - 15px) center,calc(100% - 10px) center;background-size:5px 5px;background-repeat:no-repeat}
+@media(max-width:520px){.pair,#steps button{font-size:14px}.welcome{padding:13px 15px}#steps .row{flex-wrap:wrap}}
+</style>
+<header><div class="line"><div class="brand">BikeLab <span>Duo</span> <small style="display:inline;color:#c4f46c">0.4</small></div><nav><button id="fieldMode" class="on">現場快記</button> <button id="deskMode">影片複核</button> <button id="trendMode">個人趨勢</button></nav></div></header>
+<main>
+<section class="card welcome">
+<details id="guide"><summary>第一次使用？看操作說明</summary>
+<h2>只記秒數</h2>
+<p>每趟按「新一趟」，輸入固定代號、距離和同一趟的兩個累計秒數。後段步數只算 10 米到終點，左右腳各蹬一次算兩步。沒數步就留白。</p>
+<h2>從影片算步頻和步幅</h2>
+<ol><li>先填選手代號和距離。沒有計時器時，兩個秒數都留空。</li>
+<li>開「影片複核」選原片。按「BikeLab AI 偵測」，框選車手、選擇時段、開始分析，完成後帶回步伐。也能直接逐步按左腳、右腳。</li>
+<li>暫停在同一輪胎分別通過起點、10 米和終點的時刻，依次按三個「標」按鈕。核對腳別、漏步與滑行後勾選「已核對」。</li>
+<li>向下看兩段的步頻和平均每步距離。只有固定機位直線影片才適合另標車輪位置，看逐步速度。</li></ol>
+<h2>保存與換機</h2>
+<p>按「存到本機」保存在目前瀏覽器。換手機或換網址前，先「匯出紀錄」，再到新裝置「匯入紀錄」。要複核畫面，請另外保留同一支原片。進階 GPU 校正需要另備電腦版。</p>
+</details>
+<small>影片在裝置上分析，紀錄保存在本機。建議使用代號，定期匯出備份。</small>
+</section>
+<section class="card"><div class="row"><button id="newRun">＋ 新一趟</button><button id="demo">看範例</button><label class="btn">匯入紀錄<input class="file" type="file" accept=".json,application/json" id="load"></label><button id="save">存到本機</button><button class="primary" id="share">匯出紀錄</button></div>
+<details><summary style="margin-top:12px">本機歷史紀錄 <span id="num"></span></summary><div id="history"></div></details>
+</section>
+<div class="entry"><div>
+<section class="card"><div class="tag">現場</div><h1>這趟怎麼跑？</h1>
+<div class="grid"><label>選手代號<input id="rider" maxlength="48" placeholder="如 A01"></label><label>練習日期<input type="date" id="date"></label><label>終點<select id="finish"><option value="30">30 米</option><option value="50">50 米</option></select></label></div>
+<hr><h2>計時器累計秒數</h2><div class="two"><label>10 米<input id="ten" type="number" min="0" step=".001" inputmode="decimal" placeholder="例 2.80"></label><label><span id="endlabel">30 米</span><input id="total" type="number" min="0" step=".001" inputmode="decimal" placeholder="例 7.00"></label></div>
+<p class="sub">填同一趟的兩個讀數，後段時間會自動相減。</p>
+<h2>分段蹬地次數 <small>選填，左右腳各算一步</small></h2>
+<div class="two"><label>0 → 10 米<input id="n1" type="number" min="0" step="1" placeholder="未計步" inputmode="numeric"></label><label><span id="leg2"></span><input id="n2" type="number" min="0" step="1" placeholder="未計步" inputmode="numeric"></label></div>
+<p class="sub">第二欄只填後段步數。沒有計步時，先看時間與速度。</p>
+<label>訓練備註<input id="note" maxlength="200" placeholder="如 第三趟、單人、逆風"></label>
+</section>
+<section class="card"><h2>進階選用 · 電腦 GPU</h2>一般影片可直接在網頁分析。若已安裝電腦版，可用手機選一支已存的背拍影片，標好起點、選手和終點後匯出。將未轉檔的原片和 JSON 一起帶回電腦，執行「手機紀錄轉 GPU.cmd」。<p class="sub">只記成績也可以。JSON 不含影片，本機歷史只保存在這個瀏覽器。</p><button id="goDesk">選原片與標記</button></section>
+</div><div>
+<section class="card"><div class="tag" id="label">分段</div><h2 id="headline">等待計時</h2><div id="result"></div></section>
+<section class="card" id="desk" hidden><h2>原片與過線時間</h2><p class="sub">先對好選手和趟次。兩端使用相同的輪子過線。逐格按鈕依取樣率移動，變動幀率的影片請以畫面為準。</p>
+<div class="row"><label class="btn">選擇原片<input class="file" id="film" type="file" accept="video/*"></label><label class="btn" id="recordBtn">手機拍攝<input class="file" id="camera" type="file" accept="video/*" capture="environment"></label><button class="primary" id="ai">BikeLab AI 偵測</button></div>
+<div id="copyClip" hidden><a id="keepClip" class="btn" download>另存本次原片</a><small>拍攝結果可能只在這一頁，請在關閉前另存原片。傳給電腦時請選這一份，不要經通訊軟體壓縮。</small></div>
+<small id="filename"></small><div id="warning" class="status" hidden></div>
+<div id="tools" hidden><video id="vid" playsinline controls muted preload="auto"></video><b id="pos"></b><input type="range" id="seek" min="0" step="0.001" aria-label="定位影片">
+<canvas id="stampLine" width="900" height="36" aria-label="步伐與待查區間"></canvas>
+<div class="row"><button id="prev">上一格</button><select id="fps" style="width:auto" aria-label="每秒取樣數"><option>30</option><option>60</option><option>15</option></select><button id="next">下一格</button></div>
+<div class="row" id="gates" style="margin:10px 0"></div><div class="row" id="seekGates"></div>
+<details id="launch"><summary>手機交接 · 選定 GPU 分析區間</summary>
+<p class="sub">先把影片停在起跑前約半秒，擷取第一格並在下圖點胸口。再移到終點後約半秒，設為結尾。這兩個位置只決定要分析的範圍，與上方過線點分開。</p>
+<div class="row"><button id="seedStart">擷取目前格</button><button id="seedStop">目前格設為結尾</button></div>
+<canvas id="seedPic" hidden aria-label="點選要追蹤的選手胸口"></canvas>
+<p id="seedHint" role="status"></p>
+<button id="handoff" class="primary">匯出手機紀錄</button></details>
+<div id="queue">
+<div class="tag">漏步檢查</div>
+<h2 id="pending" aria-live="polite"></h2>
+<label>練習方式<select id="method"><option value="alternating">雙腳交替</option><option value="single">單腳專項（不提示左右交替）</option></select></label>
+<p class="sub">綠線是已列入的步伐，橘色是待查位置。點選提示後先看慢放，再停在實際接地格。提示不會增加步數。</p>
+<div id="issues"></div><p id="issueText"></p><div class="row" id="issueActions"></div>
+<details id="gpuPanel"><summary>電腦進階 · 載入 GPU 比對</summary>
+<p class="sub">使用「GPU 計步.cmd」選取同一支背拍原片。匯入產生的 .steps.json，比對目前清單。選用整批時會換掉標記，仍可撤銷。</p>
+<label class="btn">讀取 GPU 候選<input class="file" id="gpuFile" type="file" accept=".json,application/json"></label>
+<small id="gpuNote"></small><button id="useGPU" hidden>改用 GPU 候選清單</button>
+</details>
+</div>
+<hr><h2>逐步標記</h2><p class="sub">以腳接觸地面並推進的畫面為準。只補踩平衡、煞車或雙腳滑行時不計。AI 標記需人眼確認。</p>
+<div class="row"><button id="left">＋ 左腳</button><button id="right">＋ 右腳</button><button id="undo">撤銷</button></div>
+<div id="steps"></div><label class="check"><input type="checkbox" id="verified">已核對選手、三個過線點、漏步與滑行</label><small id="verifyHint"></small>
+<div id="calibrate" hidden><h2>後段接地校正</h2><p class="sub" id="planText"></p><div class="row" id="planButtons"></div></div>
+<details id="locate" hidden><summary>固定鏡頭 · 標定每一步的車輪位置</summary>
+<p class="sub">先核對過線與步伐。只適用全程固定鏡頭、直線平地，沒有跟拍、縮放或畫面漂移。三次過線和每步都點同一輪胎與地面的接點。看不清就跳過。</p>
+<label class="check"><input type="checkbox" id="fixed">已確認鏡頭固定，三個過線位置都看得清楚</label>
+<div id="pinTools" hidden><label>選擇過線或接地時刻<select id="target"></select></label>
+<div class="row"><button id="backPin">上一點</button><button id="skipPin">下一點</button><button id="dropPin">清除此點</button></div>
+<canvas id="trackPic" hidden aria-label="標出輪胎與地面接點"></canvas>
+<div id="pinHint" class="sub" role="status"></div>
+<button id="clearPins">清除所有位置</button></div></details>
+</div><div id="detail"></div>
+</section></div></div>
+<section class="card" id="curveBox">
+<div class="line"><div><div class="tag">逐步速度</div><h2>過了 10 米還在加速嗎？</h2></div><button id="curveDemo">看模擬曲線</button></div>
+<div id="curve"></div></section>
+<section id="trends" class="card">
+<div class="tag">個人趨勢</div><h2>哪一趟跑得最快？</h2>
+<div id="trendSelect">
+<label>選手<select id="person"></select></label>
+<label>全程<select id="course"><option value="30">30 米</option><option value="50">50 米</option></select></label>
+<label>分段<select id="leg"><option value="0">前 10 米</option><option value="1">後段</option></select></label>
+<label>資料來源<select id="basis"><option value="field">現場計步</option><option value="video">已複核影片</option></select></label>
+</div>
+<p id="trendText" aria-live="polite"></p>
+<p id="profile" class="timing"></p>
+<canvas id="plot" role="img" aria-label="步頻與每步距離散點圖，完整資料見下表"></canvas>
+<div id="trendData"></div><p class="sub">只比較本機已存、同人同距離及同一計時方式的雙腳紀錄。每趟只取最後一次儲存，範例不計。步幅含滑行；最快的一趟不是訓練目標。點選趟次可看該次數據。</p>
+<button id="trendDemo">看模擬圖</button>
+</section>
+</main><div id="toast" role="status" hidden></div>
+<dialog id="model"><div class="row"><button id="close">返回</button><button id="take" class="primary">帶回這次的步伐</button></div><small id="tip">框選選手，選取含起跑與終點的區間，執行分析後帶回步伐。</small><iframe id="engine" title="BikeLab 姿勢分析"></iframe></dialog>
+<script src="duo.js"></script><script src="motion.js"></script><script src="app.js"></script><script src="motion-ui.js"></script><script src="insights.js"></script></html>
