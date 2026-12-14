@@ -1,5 +1,5 @@
 <!doctype html><html lang="zh-Hant"><meta charset="utf-8"><meta name="referrer" content="no-referrer"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; connect-src 'self' blob:; img-src 'self' data: blob:; media-src 'self' blob:; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>BikeLab Duo 0.4.3｜滑步車練習</title>
+<title>BikeLab Duo 0.5｜整批訓練分析</title>
 <style>
 *{box-sizing:border-box}body{margin:0;background:#eef1ee;color:#142f33;font:16px/1.55 system-ui,"Microsoft JhengHei",sans-serif;font-variant-numeric:tabular-nums}
 header{background:#102f33;color:white;padding:20px 5% 32px}.line,main{max-width:1100px;margin:auto}.line,.row{display:flex;align-items:center;gap:9px;flex-wrap:wrap}.line{justify-content:space-between}.brand{font:bold italic 26px Arial;letter-spacing:-1px}.brand span{color:#c4f46c}main{padding:0 14px 40px;margin-top:-15px}.card{background:white;border-radius:17px;padding:20px;margin-bottom:14px;box-shadow:0 2px 6px #234b4010}
@@ -59,7 +59,7 @@ dialog{border:0;border-radius:14px;width:97vw;height:96vh;padding:12px}dialog::b
 select{appearance:none;padding-right:28px;background-image:linear-gradient(45deg,transparent 50%,#195a53 50%),linear-gradient(135deg,#195a53 50%,transparent 50%);background-position:calc(100% - 15px) center,calc(100% - 10px) center;background-size:5px 5px;background-repeat:no-repeat}
 @media(max-width:520px){.pair,#steps button{font-size:14px}.welcome{padding:13px 15px}#steps .row{flex-wrap:wrap}}
 </style>
-<link rel="stylesheet" href="quick.css?v=043">
+<link rel="stylesheet" href="quick.css?v=050"><link rel="stylesheet" href="batch.css?v=050">
 <body class="simple">
 <div id="quick">
  <div class="top"><div><button class="brand" id="qHome">BikeLab <span>Duo</span></button><button id="advanced">進階模式</button></div></div>
@@ -67,8 +67,8 @@ select{appearance:none;padding-right:28px;background-image:linear-gradient(45deg
   <section id="qStart">
    <div class="inline homeTitle"><h1>這趟跑幾米？</h1><div class="switch" aria-label="全程距離"><button id="q30" aria-pressed="true">30 米</button><button id="q50" aria-pressed="false">50 米</button></div></div>
    <div class="homeActions">
-    <button class="choose movie" id="pickVideo">
-     <strong>分析影片</strong><small>點一下車手，直接看步頻</small>
+    <button class="choose movie" id="openBatch">
+     <strong>整批分析</strong><small>同一位車手，選一支或多支</small>
      <span><svg width="17" height="17" viewBox="0 0 20 20" aria-hidden="true"><path fill="currentColor" d="M4 2 18 10 4 18Z"/></svg>選擇影片</span>
      <svg class="art" viewBox="0 0 226 218" fill="none" aria-hidden="true">
       <path d="M-4 211 244 93M33 223 249 120M100 223 248 154" stroke="#448678" stroke-width="3"/>
@@ -84,14 +84,19 @@ select{appearance:none;padding-right:28px;background-image:linear-gradient(45deg
       </g>
      </svg>
     </button>
-    <input type="file" id="qFile" class="file" accept="video/*">
-    <button class="choose" id="qTimer"><strong>只記秒數</strong><small>輸入 10 米和終點的計時器讀數</small>
+    <input type="file" id="multiFile" class="file" accept="video/*" multiple>
+    <input type="file" id="qFile" class="file" accept="video/*" multiple>
+    <button id="continueBatch" hidden>繼續上次的分析</button>
+    <button class="choose" id="pickVideo"><strong>單片快看</strong><small>點車手看連蹬步頻</small></button>
+    <button class="choose" id="qTimer"><strong>只記秒數</strong><small>填兩個計時讀數</small>
      <svg class="clock" viewBox="0 0 56 64" stroke="#0c6b5a" stroke-width="4" fill="none" stroke-linecap="round" aria-hidden="true"><circle cx="28" cy="36" r="22" fill="#e1f5df"/><path d="M21 4h14M28 4v8M45 18l5-5M28 36l10-11"/><circle cx="28" cy="36" r="2" fill="#0c6b5a"/></svg>
     </button>
    </div>
-   <p class="note">影片留在你的裝置上，紀錄只存在這個瀏覽器。<br>BikeLab Duo 0.4.3</p>
+   <p class="note">影片只在裝置上處理，紀錄留在這個瀏覽器。<br>BikeLab Duo 0.5</p>
+   <button id="pastBatches" class="link" hidden>已存的整批報告</button>
    <div class="divider"><div class="inline"><h2>最近練習</h2><button class="link" id="qAll">全部紀錄</button></div><div id="qRecent"></div></div>
   </section>
+  <section id="batch" hidden></section>
   <section id="qField" hidden>
    <div class="smallTitle" id="qFieldTag"></div><h1>計時器顯示幾秒？</h1>
    <div class="panel"><div class="two timer"><label>10 米<input id="shortTime" inputmode="decimal" type="number" placeholder="秒" min="0" step=".001"></label><label><span id="endTimeLabel"></span><input id="endTime" inputmode="decimal" type="number" placeholder="秒" min="0" step=".001"></label></div>
@@ -149,7 +154,7 @@ select{appearance:none;padding-right:28px;background-image:linear-gradient(45deg
  </div>
 </div>
 
-<header><div class="line"><div class="brand">BikeLab <span>Duo</span> <small style="display:inline;color:#c4f46c">0.4</small></div><nav><button id="simpleMode">簡易模式</button><button id="fieldMode" class="on">現場快記</button> <button id="deskMode">影片複核</button> <button id="trendMode">個人趨勢</button></nav></div></header>
+<header><div class="line"><div class="brand">BikeLab <span>Duo</span> <small style="display:inline;color:#c4f46c">0.5</small></div><nav><button id="simpleMode">簡易模式</button><button id="fieldMode" class="on">現場快記</button> <button id="deskMode">影片複核</button> <button id="trendMode">個人趨勢</button></nav></div></header>
 <main>
 <section class="card welcome">
 <details id="guide"><summary>第一次使用？看操作說明</summary>
@@ -240,4 +245,4 @@ select{appearance:none;padding-right:28px;background-image:linear-gradient(45deg
 </section>
 </main><div id="toast" role="status" hidden></div>
 <dialog id="model"><div class="row"><button id="close">返回</button><button id="take" class="primary">帶回這次的步伐</button></div><small id="tip">框選選手，選取含起跑與終點的區間，執行分析後帶回步伐。</small><iframe id="engine" title="BikeLab 姿勢分析"></iframe></dialog>
-<script src="duo.js"></script><script src="motion.js"></script><script src="automatic.js?v=043"></script><script src="rear.js?v=043"></script><script src="app.js?v=043"></script><script src="motion-ui.js"></script><script src="insights.js"></script><script src="quick.js?v=043"></script></body></html>
+<script src="duo.js"></script><script src="motion.js"></script><script src="automatic.js?v=050"></script><script src="rear.js?v=050"></script><script src="app.js?v=050"></script><script src="motion-ui.js"></script><script src="insights.js"></script><script src="display.js?v=050"></script><script src="analyse.js?v=050"></script><script src="session.js?v=050"></script><script src="batch.js?v=050"></script><script src="quick.js?v=050"></script></body></html>

@@ -2878,7 +2878,9 @@ vid.addEventListener('loadedmetadata',async()=>{
   vid.dispatchEvent(new Event('filmready'));
 });
 // The guided page supplies the same gate times and optional start tap as the editor.
-window.reviewFilm=async(file,start,end,point,scanLines)=>{
+window.reviewFilm=async(file,start,end,point,scanLines,scanClock,wider=false)=>{
+  S.wider=wider;
+  S.scanClock=scanClock;
   await new Promise((resolve,reject)=>{
     vid.addEventListener('filmready',resolve,{once:true});
     vid.addEventListener('error',reject,{once:true});openFilm(file);
@@ -2996,6 +2998,9 @@ function makeTracker(t0, t1, fps){
   const L=S.lock, st=L.start;
   if(!st || S.trackerVersion==='v1') return null;
   const start = st.rect ? { box:tracker.boxFromRect(st.rect), rect:st.rect, source:'box' } : { box:poseLib.initialTrackBox(st.point, S.W, S.H), point:st.point, source:'tap' };
+  // The batch picker often starts close behind the rider. Include more of
+  // the legs in the first crop, keeping the point-to-torso identity check.
+  if(S.wider && !st.rect)start.box.size=Math.min(S.W,S.H)*.52;
   const n=Math.floor((t1-t0)*fps)+1, idx=t=>Math.round((t-t0)*fps), anchors=[];
   if(L.ref){ const i=idx(L.ref.t); if(i>0 && i<n) anchors.push({ i, rect:L.ref.rect, source:'reference' }); }
   for(const a of L.anchors){ const i=idx(a.t); if(i>0 && i<n && !anchors.some(x=>x.i===i)) anchors.push({ i, rect:a.rect, source:'manual' }); }
@@ -3067,6 +3072,7 @@ $('runBtn').onclick=async()=>{
     if(D){ fd.detectMs=performance.now()-fd._d0; fd.resultsCount=DIAGC.count; const raw=poseLib.landmarksFromResult(r, map); fd.hasPose=!!raw; fd.rejectedByTrack=!!raw && !lm; fd.lmHash= raw? edits.fnv1a64(new Uint8Array(raw.buffer)) : 'none'; fd.miss= TR ? TR.log[TR.log.length-1].missedFrames : track.miss; }
     frames.push({lm});
     if(tOCR){ const r=timerStep(tOCR); if(r){ tOCR.reads.push({i, w:r.w, txt:r.txt, conf:r.conf}); S.timerBox={x:r.cx,y:r.cy,w:r.w,h:r.h}; } }
+    if(S.scanClock&&i%4===0)S.scanClock(vid,t0+i/fps);
     if(S.scanLines&&i%Math.max(1,Math.floor(n/8))===0){
       try{ S.stripes.push(S.scanLines(vid)); }catch{ S.stripes=[];S.scanLines=null; }
     }

@@ -106,7 +106,19 @@ $('qField').oninput=()=>{
  $('qSplit').textContent=a>0&&b>a?'後 '+(course-10)+' 米用了 '+fmt(b-a,3)+' 秒，均速 '+fmt((course-10)*3.6/(b-a),1)+' km/h。':'請填同一趟的兩個累計秒數。';
 };
 $('pickVideo').onclick=()=>$('qFile').click();
+$('openBatch').onclick=()=>$('multiFile').click();
+$('multiFile').onchange=async e=>{
+ const files=Array.from(e.target.files);e.target.value='';
+ if(files.length)await startBatch(files);
+};
+async function startBatch(files,existing){
+ screen('batch');
+ await batchUI.open(files,course,name.value.trim(),home,existing);
+}
+$('continueBatch').onclick=()=>startBatch([],true);
+$('pastBatches').onclick=()=>startBatch([],'history');
 $('qFile').onchange=async e=>{
+ if(e.target.files.length>1){const files=Array.from(e.target.files);e.target.value='';await startBatch(files);return}
  const file=e.target.files[0];e.target.value='';if(!file)return;
  release();fresh();film=file;record.review=empty();step=0;
  pick();$('qMark').disabled=true;
@@ -237,42 +249,22 @@ async function runAnalysis(){
  screen('busy');$('qPrompt').textContent='正在數步';$('qHelp').textContent='請保持頁面開啟，第一次需要下載姿勢模型。';
  $('qBar').value=0;$('qBusy').textContent='準備影片…';
  const job=new AbortController();task=job;
- const frame=document.createElement('iframe');
- frame.setAttribute('aria-hidden','true');frame.tabIndex=-1;frame.title='本機計步';
- let timer,deadline;
- const loadEngine=new Promise((resolve,reject)=>{
-  frame.onload=resolve;frame.onerror=reject;frame.src='engine.html?v=043';$('quick').append(frame);
- });
- const stopped=new Promise((resolve,reject)=>job.signal.addEventListener('abort',()=>reject(Error('cancelled'))));
- const timeout=new Promise((resolve,reject)=>deadline=setTimeout(()=>reject(Error('timeout')),480000));
  let warning='';
  try{
-  await Promise.race([loadEngine,stopped,timeout]);if(task!==job)return;
-  const w=frame.contentWindow,d=w.document,g=record.review.gates;
+  const g=record.review.gates;
   const start=automatic?scanStart:point?g[0]:Math.max(0,g[0]-.28);
   const end=automatic?scanEnd:Math.min(video.duration,g[2]+.28);
-  timer=setInterval(()=>{
-   if(task!==job)return;
-   $('qBar').value=parseFloat(d.getElementById('busyBar')?.style.width)||0;
-   $('qBusy').textContent=d.getElementById('busyText')?.textContent||'正在讀取影片…';
-  },250);
-  await Promise.race([w.reviewFilm(film,start,end,point,automatic?stripeRows:null),stopped,timeout]);
+  const result=await analyseFilm({film,start,end,point,automatic,signal:job.signal,progress:(pct,label)=>{
+   if(task===job){$('qBar').value=pct;$('qBusy').textContent=label}
+  }});
   if(task!==job)return;
-  const state=w.__bikeLab;
-  if(state?.A&&state.rawFrames?.length){
-   const original=analysisData(state);
-   const data=automatic?rearContacts(state,recoverFast(state,original)):original;
-   validate({...record,review:{...record.review,...data}});
-   Object.assign(record.review,data);
-   if(automatic){
-    cache=data;run=cadenceWindow(record.review);
-    if(run)hints=suggestGates(state);
-   }
+  if(result.data){
+   validate({...record,review:{...record.review,...result.data}});
+   Object.assign(record.review,result.data);
+   if(automatic){cache=result.data;run=result.run;hints=result.hints}
   }else warning='沒有辨識到連續步伐，先看過線秒數。可重新選擇清楚的短片，或手動補步。';
  }catch{
   warning='這次無法完成計步，已保留過線秒數。可以重新試一次或手動補步。';
- }finally{
-  clearTimeout(deadline);clearInterval(timer);frame.remove();
  }
  if(task!==job)return;
  task=null;
