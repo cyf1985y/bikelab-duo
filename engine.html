@@ -2832,8 +2832,9 @@ async function warmUpDraw(box, CROP, fullScale){
   r.ms = performance.now() - t0;
   return r;
 }
-$('file').addEventListener('change',e=>{
-  const f=e.target.files[0]; if(!f) return;
+$('file').addEventListener('change',e=>openFilm(e.target.files[0]));
+function openFilm(f){
+  if(!f) return;
   stop(); if(S.url) URL.revokeObjectURL(S.url);
   S.url=URL.createObjectURL(f); S.mode='video'; S.A=null; S.Aauto=null; S.ev=null; S.ctx=null; S.ctxNote=null; S.frames=[];
   S.videoId=null; S.videoIdP=fileFingerprint(f); S.cur=0; S.startPt=null; S.target=null; S.lock={ start:null, ref:null, anchors:[] }; S.track=null; S.trackCand=null; S.rawFrames=null; S.boxMode=null; S.boxDraft=null; S.startStatus=null; S.calib=null; S.calPts=null; S.seg={a:null,b:null}; $('segT').value=''; S.segTAuto=false; S.timerPt=null; S.timerBox=null; S.timerRead=null; S.timerArm=false; $('timerBtn').classList.remove('armed'); $('timerTxt').textContent='實驗功能：計時器在畫面裡要夠大（約 60 像素寬以上）才讀得到';
@@ -2842,7 +2843,7 @@ $('file').addEventListener('change',e=>{
   $('stepRows').innerHTML='<tr><td colspan="7" style="color:var(--muted)">分析完成後列出每一步</td></tr>';
   renderAB();   // clear now: loadedmetadata may never fire for an unplayable file
   vid.src=S.url; vid.load();
-});
+}
 /** Content fingerprint (size + 3 × 256 KB samples), so two clips with the same file name never share edits.
  *  Falls back to name/size/lastModified when the file cannot be read (marked 'weak:'). */
 function fileFingerprint(f){
@@ -2856,7 +2857,22 @@ vid.addEventListener('loadedmetadata',async()=>{
   $('t0').value=0; $('t1').value=Math.min(vid.duration,12).toFixed(1); $('t1').max=vid.duration.toFixed(1);
   $('runBtn').disabled=false; enableNav(true); renderStride(); drawChart();
   await seek(0.01); render();
+  vid.dispatchEvent(new Event('filmready'));
 });
+// The guided page supplies the same gate times and optional start tap as the editor.
+window.reviewFilm=async(file,start,end,point)=>{
+  await new Promise((resolve,reject)=>{
+    vid.addEventListener('filmready',resolve,{once:true});
+    vid.addEventListener('error',reject,{once:true});openFilm(file);
+  });
+  if(point){
+    S.target={x:point.x*S.W,y:point.y*S.H};
+    S.lock.start={t:start,point:S.target,rect:null,source:'tap'};S.targetSeq++;
+  }
+  $('t0').value=start;$('t1').value=end;$('fps').value='30';
+  await $('runBtn').onclick();
+  if(!$('busy').hidden)throw Error($('busyTitle').textContent);
+};
 vid.addEventListener('error',()=>{ if(S.mode!=='video') return; $('srcFlag').textContent='這個瀏覽器無法播放這個影片格式。iPhone 請用 Safari 開啟，或把影片轉成 MP4（H.264）。'; });
 $('cancelBtn').onclick=()=>{ S.cancel=true; };
 

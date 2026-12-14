@@ -54,7 +54,7 @@ function load(x){
  $('keepClip').removeAttribute('href');$('recordBtn').hidden=!!x.film;
  r=JSON.parse(JSON.stringify(x));r.runId??=newId();historyStack=[];dirty=false;
  for(let [key,val] of Object.entries({rider:r.rider,date:r.date,note:r.note,ten:r.times[0],total:r.times[1],n1:r.counts[0],n2:r.counts[1],finish:r.finish}))$(key).value=val??'';
- render();drawEvents();if(r.review)mode(true)
+ render();drawEvents();if(r.review)mode(true);return true
 }
 $('newRun').onclick=()=>load({...blank(),rider:r.example?'':r.rider,finish:r.finish});
 $('demo').onclick=()=>load({...blank(),example:true,rider:'範例車手',times:[2.8,7.0],counts:[12,18],note:'模擬紀錄，非實測'});
@@ -64,7 +64,12 @@ function historyUI(){
  $('history').replaceChildren();
  try{let records=list();$('num').textContent='('+records.length+')';for(const x of records)btn('history',x.date+' '+x.rider+' · '+x.finish+' m'+(x.times[1]?' / '+x.times[1]+' s':'')+(x.review?'　含影片標記':''),()=>load(validate(x)))}catch{$('num').textContent='無法讀取，請使用檔案匯出'}
 }
-$('save').onclick=safe(()=>{validate(r);let all=list();all.unshift(r);localStorage.setItem(storageKey,JSON.stringify(all));dirty=false;historyUI();refreshPeople();notify('已保存一份新紀錄')});
+function persist(record){
+ validate(record);
+ let all=list();all.unshift(record);
+ localStorage.setItem(storageKey,JSON.stringify(all));historyUI();refreshPeople()
+}
+$('save').onclick=safe(()=>{persist(r);dirty=false;notify('已保存一份新紀錄')});
 $('share').onclick=safe(()=>{validate(r);const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(r,null,2)],{type:'application/json'}));a.download='BikeLab-'+r.date+'-'+r.finish+'m-'+Date.now()+'.json';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000);notify('已送出下載請求，請保留 JSON 和原影片')});
 $('load').onchange=safe(async()=>{const input=$('load'),file=input.files[0];input.value='';if(!file)return;if(file.size>2e6)throw Error('請選 BikeLab Duo 的 JSON 紀錄');let x;try{x=JSON.parse(await file.text())}catch{throw Error('無法讀取紀錄')};load(validate(x))});
 async function fingerprint(file){
@@ -215,11 +220,15 @@ $('close').onclick=()=>dialog.close();
 $('take').onclick=()=>{
  const w=engine.contentWindow,S=w.__bikeLab,tip=$('tip');
  if(!S?.A||S.mode!=='video'||!S.rawFrames?.length||!w.document.getElementById('busy').hidden){tip.textContent='還沒有完整結果。請先完成分析，若追蹤失敗請重新框選。';return}
- const good=S.rawFrames.filter(f=>f.lm).length;
- const events=S.A.steps.map(s=>({t:S.t0+s.i/S.fps,foot:s.foot,auto:!s.manual}));
+ const {events,coverage,samples}=analysisData(S);
  if(!events.length){tip.textContent='沒有找到步伐，請改為人工標記或換一個取樣區間。';return}
  if(r.review.events.length&&!confirm('以這批候選步伐取代目前的步伐？可按撤銷復原。'))return;
- const coverage='分析 '+fmt(S.t0)+'–'+fmt(S.t0+(S.frames.length-1)/S.fps)+' 秒，'+S.fps+' fps，原始骨架 '+good+'/'+S.rawFrames.length+' 格。'+(S.track?'已啟用選手追蹤。':'未鎖定，請確認沒有抓到他人。')+'請補查未涵蓋時段和接地位置。';
- edit(z=>{z.events=events;z.gpuPrimary=false;z.resolved=[];z.coverage=coverage;z.samples={start:S.t0,fps:S.fps,bits:S.rawFrames.map(f=>f.lm?'1':'0').join('')}});
+ edit(z=>{z.events=events;z.gpuPrimary=false;z.resolved=[];z.coverage=coverage;z.samples=samples});
  dialog.close();jump(events[0].t)
 };
+function analysisData(S){
+ const good=S.rawFrames.filter(f=>f.lm).length;
+ const events=S.A.steps.map(s=>({t:S.t0+s.i/S.fps,foot:s.foot,auto:!s.manual}));
+ const coverage='分析 '+fmt(S.t0)+'–'+fmt(S.t0+(S.frames.length-1)/S.fps)+' 秒，'+S.fps+' fps，原始骨架 '+good+'/'+S.rawFrames.length+' 格。'+(S.track?'已啟用選手追蹤。':'未鎖定，請確認沒有抓到他人。')+'請補查未涵蓋時段和接地位置。';
+ return {events,coverage,samples:{start:S.t0,fps:S.fps,bits:S.rawFrames.map(f=>f.lm?'1':'0').join('')}};
+}

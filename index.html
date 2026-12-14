@@ -1,5 +1,5 @@
 <!doctype html><html lang="zh-Hant"><meta charset="utf-8"><meta name="referrer" content="no-referrer"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; connect-src 'self' blob:; img-src 'self' data: blob:; media-src 'self' blob:; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>BikeLab Duo 0.4｜滑步車直線訓練</title>
+<title>BikeLab Duo 0.4｜滑步車練習</title>
 <style>
 *{box-sizing:border-box}body{margin:0;background:#eef1ee;color:#142f33;font:16px/1.55 system-ui,"Microsoft JhengHei",sans-serif;font-variant-numeric:tabular-nums}
 header{background:#102f33;color:white;padding:20px 5% 32px}.line,main{max-width:1100px;margin:auto}.line,.row{display:flex;align-items:center;gap:9px;flex-wrap:wrap}.line{justify-content:space-between}.brand{font:bold italic 26px Arial;letter-spacing:-1px}.brand span{color:#c4f46c}main{padding:0 14px 40px;margin-top:-15px}.card{background:white;border-radius:17px;padding:20px;margin-bottom:14px;box-shadow:0 2px 6px #234b4010}
@@ -59,7 +59,76 @@ dialog{border:0;border-radius:14px;width:97vw;height:96vh;padding:12px}dialog::b
 select{appearance:none;padding-right:28px;background-image:linear-gradient(45deg,transparent 50%,#195a53 50%),linear-gradient(135deg,#195a53 50%,transparent 50%);background-position:calc(100% - 15px) center,calc(100% - 10px) center;background-size:5px 5px;background-repeat:no-repeat}
 @media(max-width:520px){.pair,#steps button{font-size:14px}.welcome{padding:13px 15px}#steps .row{flex-wrap:wrap}}
 </style>
-<header><div class="line"><div class="brand">BikeLab <span>Duo</span> <small style="display:inline;color:#c4f46c">0.4</small></div><nav><button id="fieldMode" class="on">現場快記</button> <button id="deskMode">影片複核</button> <button id="trendMode">個人趨勢</button></nav></div></header>
+<link rel="stylesheet" href="quick.css">
+<body class="simple">
+<div id="quick">
+ <div class="top"><div><button class="brand" id="qHome">BikeLab <span>Duo</span></button><button id="advanced">進階模式</button></div></div>
+ <div class="wrap">
+  <section id="qStart">
+   <div class="inline homeTitle"><h1>這趟跑幾米？</h1><div class="switch" aria-label="全程距離"><button id="q30" aria-pressed="true">30 米</button><button id="q50" aria-pressed="false">50 米</button></div></div>
+   <div class="homeActions">
+    <button class="choose movie" id="pickVideo">
+     <strong>分析影片</strong><small>標出三次過線，AI 幫你數步</small>
+     <span><svg width="17" height="17" viewBox="0 0 20 20" aria-hidden="true"><path fill="currentColor" d="M4 2 18 10 4 18Z"/></svg>選擇影片</span>
+     <svg class="art" viewBox="0 0 226 218" fill="none" aria-hidden="true">
+      <path d="M-4 211 244 93M33 223 249 120M100 223 248 154" stroke="#448678" stroke-width="3"/>
+      <circle cx="164" cy="121" r="93" fill="#176c60"/>
+      <g transform="rotate(-9 125 146)" stroke-linecap="round" stroke-linejoin="round">
+       <g stroke="#0d3c39" stroke-width="12"><circle cx="60" cy="154" r="31"/><circle cx="180" cy="154" r="31"/></g>
+       <g stroke="#d4f6da" stroke-width="3"><circle cx="60" cy="154" r="24"/><circle cx="180" cy="154" r="24"/></g>
+       <path d="M60 154 96 120 163 113M96 120 94 107M180 154 158 87 146 86" stroke="#c4f46c" stroke-width="8"/><path d="M83 107H108" stroke="#113736" stroke-width="9"/>
+       <path d="M99 100 135 122 129 157" stroke="#083b35" stroke-width="16"/><path d="m126 158 17 2" stroke="#e7ffea" stroke-width="9"/>
+       <path d="M99 102 81 137 38 175" stroke="#e6f5ed" stroke-width="15"/><path d="m34 173 20 8" stroke="#c4f46c" stroke-width="10"/>
+       <path d="M98 101 108 80 130 64" stroke="#c4f46c" stroke-width="30"/><path d="m125 70 13 19 20-2" stroke="#e6f5ed" stroke-width="12"/>
+       <circle cx="141" cy="43" r="22" fill="#f3c9a6"/><path d="M114 49a27 27 0 0 1 54-7l-51 14Z" fill="#c4f46c"/><path d="m118 51 54-12" stroke="#133b33" stroke-width="7"/><path d="m127 34 12-4m8-1 5-1" stroke="#186b5b" stroke-width="5"/>
+      </g>
+     </svg>
+    </button>
+    <input type="file" id="qFile" class="file" accept="video/*">
+    <button class="choose" id="qTimer"><strong>只記秒數</strong><small>輸入 10 米和終點的計時器讀數</small>
+     <svg class="clock" viewBox="0 0 56 64" stroke="#0c6b5a" stroke-width="4" fill="none" stroke-linecap="round" aria-hidden="true"><circle cx="28" cy="36" r="22" fill="#e1f5df"/><path d="M21 4h14M28 4v8M45 18l5-5M28 36l10-11"/><circle cx="28" cy="36" r="2" fill="#0c6b5a"/></svg>
+    </button>
+   </div>
+   <p class="note">影片留在你的裝置上，紀錄只存在這個瀏覽器。</p>
+   <div class="divider"><div class="inline"><h2>最近練習</h2><button class="link" id="qAll">全部紀錄</button></div><div id="qRecent"></div></div>
+  </section>
+  <section id="qField" hidden>
+   <div class="smallTitle" id="qFieldTag"></div><h1>計時器顯示幾秒？</h1>
+   <div class="panel"><div class="two timer"><label>10 米<input id="shortTime" inputmode="decimal" type="number" placeholder="秒" min="0" step=".001"></label><label><span id="endTimeLabel"></span><input id="endTime" inputmode="decimal" type="number" placeholder="秒" min="0" step=".001"></label></div>
+   <p class="note" id="qSplit" aria-live="polite"></p>
+   <details id="qMore"><summary>我也有數步數（選填）</summary>
+   <div class="two"><label>前 10 米<input id="shortCount" type="number" min="0" inputmode="numeric"></label><label>10 米到終點<input id="longCount" type="number" min="0" inputmode="numeric"></label></div>
+   <p class="note">左右腳各蹬一次，算兩步。</p></details></div>
+  </section>
+  <section id="qFilm" hidden>
+   <div class="steps" id="qSteps"></div><h1 id="qPrompt" aria-live="polite"></h1>
+   <p class="note" id="qHelp"></p>
+   <div class="player"><video id="qVideo" playsinline muted preload="auto"></video><span id="dot" hidden></span></div>
+   <div id="qScrub">
+    <input type="range" id="qSeek" min="0" step=".001" value="0" aria-label="移動影片">
+    <div class="controls"><button id="qPrev">退一格</button><button id="qPlay">慢放</button><button id="qNext">進一格</button></div>
+    <button class="action" id="qMark"></button>
+    <div class="inline"><button class="link" id="qBack"></button><small id="qAt"></small></div>
+   </div>
+   <div id="qProgress" hidden><progress max="100" id="qBar"></progress><p class="note" id="qBusy" role="status"></p><button id="qCancel" class="quiet">停止分析</button></div>
+  </section>
+  <section id="qOutput" hidden>
+   <h1 id="qSummary"></h1><div id="qStats"></div>
+   <div id="qReview" hidden><div id="qWarnings" class="status"></div>
+    <label class="check"><input type="checkbox" id="qVerified">我已看過兩段影片，確認選手、過線和步數正確</label></div>
+   <button class="quiet" id="qEdit">修正步伐或過線位置</button>
+  </section>
+  <p id="qMsg" class="status" role="alert"></p>
+  <div id="qFinish" hidden>
+   <label>選手代號<input id="qName" list="riders" placeholder="例如 A01" maxlength="48" autocomplete="off"></label>
+   <datalist id="riders"></datalist>
+   <button class="action" id="qSave">儲存這一趟</button>
+  </div>
+  <button id="qReturn" hidden class="quiet">回首頁</button>
+ </div>
+</div>
+
+<header><div class="line"><div class="brand">BikeLab <span>Duo</span> <small style="display:inline;color:#c4f46c">0.4</small></div><nav><button id="simpleMode">簡易模式</button><button id="fieldMode" class="on">現場快記</button> <button id="deskMode">影片複核</button> <button id="trendMode">個人趨勢</button></nav></div></header>
 <main>
 <section class="card welcome">
 <details id="guide"><summary>第一次使用？看操作說明</summary>
@@ -150,4 +219,4 @@ select{appearance:none;padding-right:28px;background-image:linear-gradient(45deg
 </section>
 </main><div id="toast" role="status" hidden></div>
 <dialog id="model"><div class="row"><button id="close">返回</button><button id="take" class="primary">帶回這次的步伐</button></div><small id="tip">框選選手，選取含起跑與終點的區間，執行分析後帶回步伐。</small><iframe id="engine" title="BikeLab 姿勢分析"></iframe></dialog>
-<script src="duo.js"></script><script src="motion.js"></script><script src="app.js"></script><script src="motion-ui.js"></script><script src="insights.js"></script></html>
+<script src="duo.js"></script><script src="motion.js"></script><script src="app.js?v=041"></script><script src="motion-ui.js"></script><script src="insights.js"></script><script src="quick.js"></script></body></html>
