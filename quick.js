@@ -2,12 +2,15 @@
 (()=>{
 const video=$('qVideo'),msg=$('qMsg'),name=$('qName');
 let page='home',course=30,record=null,film=null,point=null,step=0,until=null,task=null,changed=false;
+let automatic=false,run=null,hints=null,scanStart=0,scanEnd=0,cache=null;
 function screen(next){
  page=next;msg.textContent='';
+ video.className=next==='pick'?'pick':next==='instant'?'summary':'';
  for(const [id,visible] of Object.entries({qStart:next==='home',qField:next==='timer',
-   qFilm:['mark','busy','review'].includes(next),qProgress:next==='busy',qScrub:next==='mark',
-   qSteps:next==='mark',qOutput:next==='review'||next==='saved',qFinish:next==='timer'||next==='review',
-   qReview:next==='review',qReturn:next==='timer'||next==='saved'||next==='review',
+   qFilm:['pick','mark','busy','review','instant'].includes(next),qProgress:next==='busy',qScrub:next==='mark'||next==='pick',
+   manualGates:next==='pick',instant:next==='instant',qSteps:next==='mark',qOutput:next==='review'||next==='saved',
+   qFinish:next==='timer'||next==='review'||next==='instant',qReview:next==='review',
+   qReturn:['timer','saved','review','instant'].includes(next),
    advanced:next!=='busy'}))$(id).hidden=!visible;
  $('qReturn').textContent=next==='saved'?'再記一趟':'回首頁';
  window.scrollTo(0,0);
@@ -30,10 +33,11 @@ function recent(){
    const b=btn('qRecent','',()=>openAdvanced(x),'record');
    const span=document.createElement('span'),small=document.createElement('small'),strong=document.createElement('strong');
    span.textContent=x.rider+' · '+x.finish+' 米';
-   small.textContent=x.date+(x.review&&!x.review.checked?' · 待核對':'');span.append(small);
+   const cadence=x.review?.gates?.includes(null)?cadenceWindow(x.review):null;
+   small.textContent=x.date+(cadence?' · 連蹬估計':x.review&&!x.review.checked?' · 待核對':'');span.append(small);
    const g=x.review?.gates;
    const t=x.times[1]??(g&&g[0]!=null&&g[2]!=null?g[2]-g[0]:null);
-   strong.textContent=t?fmt(t)+' 秒':'查看';
+   strong.textContent=t?fmt(t)+' 秒':cadence?fmt(cadence.rate)+' 步／秒':'查看';
    b.append(span,strong);
    if(box.childElementCount===3)break;
   }
@@ -45,6 +49,7 @@ function stopAnalysis(){
  task.abort();task=null;
 }
 function release(){
+ cache=null;hints=null;run=null;automatic=false;
  stopAnalysis();until=null;point=null;film=null;video.pause();
  if(video.src)URL.revokeObjectURL(video.src);
  video.removeAttribute('src');video.load();$('dot').hidden=true;
@@ -103,7 +108,7 @@ $('pickVideo').onclick=()=>$('qFile').click();
 $('qFile').onchange=async e=>{
  const file=e.target.files[0];e.target.value='';if(!file)return;
  release();fresh();film=file;record.review=empty();step=0;
- screen('mark');updateGate();$('qMark').disabled=true;
+ pick();$('qMark').disabled=true;
  video.src=URL.createObjectURL(file);video.load();
  const current=record;
  try{
@@ -141,12 +146,47 @@ async function play(){
 }
 $('qPlay').onclick=()=>video.paused?play():video.pause();
 video.onclick=e=>{
+ const playing=!video.paused;
  video.pause();until=null;
- if(step||page!=='mark')return;
+ if(playing||step||!['mark','pick'].includes(page))return;
+ if($('qMark').disabled){msg.textContent='正在載入畫面，請稍後再點。';return}
  const b=video.getBoundingClientRect();
  point={x:(e.clientX-b.x)/b.width,y:(e.clientY-b.y)/b.height,t:video.currentTime};
  $('dot').style.left=point.x*100+'%';$('dot').style.top=point.y*100+'%';
+ if(page==='pick'){startQuick();return}
  $('qHelp').textContent='已點選車手。請在這一格標起點，或移動後重新點選。';clock();
+};
+function pick(){
+ automatic=true;step=0;point=null;run=null;hints=null;cache=null;
+ record.review=empty();video.pause();until=null;screen('pick');clock();
+ $('qPrompt').textContent='點一下孩子的胸口';
+ $('qHelp').textContent='拖到起跑前，點車手就開始分析接下來最多 '+(course===30?12:16)+' 秒。';
+ $('qMark').textContent='畫面只有一人，直接分析';
+ $('qBack').textContent='回首頁';
+}
+function startQuick(){
+ video.pause();
+ if(video.duration-video.currentTime<.8){msg.textContent='這裡已接近片尾，請往前找起跑畫面。';return}
+ scanStart=video.currentTime;scanEnd=Math.min(video.duration,scanStart+(course===30?12:16));
+ changed=true;runAnalysis();
+}
+function startMarks(){
+ video.pause();until=null;automatic=false;step=0;
+ if(cache)seek(scanStart);
+ point=null;record.review={...empty(),...cache};
+ screen('mark');updateGate();
+}
+$('manualGates').onclick=$('addGates').onclick=startMarks;
+$('retryRun').onclick=()=>{seek(scanStart);pick()};
+$('replayRun').onclick=()=>{
+ if(!run)return;
+ if(!video.paused){video.pause();until=null;return}
+ video.className='summary';seek(Math.max(scanStart,run.from-.16));until=Math.min(scanEnd,run.to+.16);
+ play();video.scrollIntoView({block:'nearest'});
+};
+$('acceptLines').onclick=()=>{
+ if(!hints||!cache)return;
+ record.review.gates=hints.map(p=>p.t);automatic=false;changed=true;reviewResult();
 };
 function updateGate(){
  const labels=['起點','10 米',course+' 米'];
@@ -167,16 +207,23 @@ $('qBack').onclick=()=>{
  if(!step)point=null;updateGate();
 };
 $('qMark').onclick=()=>{
+ if(page==='pick'){startQuick();return}
  video.pause();const t=video.currentTime,gates=record.review.gates;
  if(step&&t<=gates[step-1]+.1){msg.textContent='請先往後移動影片，找到下一條線。';return}
  if(!step&&point&&Math.abs(point.t-t)>.04){point=null;clock();msg.textContent='畫面已移動，請再點一次孩子的胸口。單人影片可以直接標起點。';return}
  if(step!==2&&video.duration-t<.2){msg.textContent='後面沒有足夠畫面，請往前找過線位置。';return}
  changed=true;gates[step]=t;
  if(step<2){step++;updateGate();return}
+ if(cache&&!point&&gates[0]>=scanStart&&gates[2]<=scanEnd){
+  reviewResult();return;
+ }
+ record.review={...empty(),gates};
  runAnalysis();
 };
 function showMarkAgain(){
- stopAnalysis();screen('mark');step=2;seek(record.review.gates[2]);record.review.gates[2]=null;updateGate();
+ stopAnalysis();
+ if(automatic){pick();return}
+ screen('mark');step=2;seek(record.review.gates[2]);record.review.gates[2]=null;updateGate();
 }
 $('qCancel').onclick=showMarkAgain;
 async function runAnalysis(){
@@ -187,27 +234,33 @@ async function runAnalysis(){
  frame.setAttribute('aria-hidden','true');frame.tabIndex=-1;frame.title='本機計步';
  let timer,deadline;
  const loadEngine=new Promise((resolve,reject)=>{
-  frame.onload=resolve;frame.onerror=reject;frame.src='engine.html?v=041';$('quick').append(frame);
+  frame.onload=resolve;frame.onerror=reject;frame.src='engine.html?v=042';$('quick').append(frame);
  });
  const stopped=new Promise((resolve,reject)=>job.signal.addEventListener('abort',()=>reject(Error('cancelled'))));
- const timeout=new Promise((resolve,reject)=>deadline=setTimeout(()=>reject(Error('timeout')),180000));
+ const timeout=new Promise((resolve,reject)=>deadline=setTimeout(()=>reject(Error('timeout')),480000));
  let warning='';
  try{
   await Promise.race([loadEngine,stopped,timeout]);if(task!==job)return;
   const w=frame.contentWindow,d=w.document,g=record.review.gates;
-  const start=point?g[0]:Math.max(0,g[0]-.28),end=Math.min(video.duration,g[2]+.28);
+  const start=automatic?scanStart:point?g[0]:Math.max(0,g[0]-.28);
+  const end=automatic?scanEnd:Math.min(video.duration,g[2]+.28);
   timer=setInterval(()=>{
    if(task!==job)return;
    $('qBar').value=parseFloat(d.getElementById('busyBar')?.style.width)||0;
    $('qBusy').textContent=d.getElementById('busyText')?.textContent||'正在讀取影片…';
   },250);
-  await Promise.race([w.reviewFilm(film,start,end,point),stopped,timeout]);
+  await Promise.race([w.reviewFilm(film,start,end,point,automatic?stripeRows:null),stopped,timeout]);
   if(task!==job)return;
   const state=w.__bikeLab;
   if(state?.A&&state.rawFrames?.length){
-   const data=analysisData(state);
+   const original=analysisData(state);
+   const data=automatic?recoverFast(state,original):original;
    validate({...record,review:{...record.review,...data}});
    Object.assign(record.review,data);
+   if(automatic){
+    cache=data;run=cadenceWindow(record.review);
+    if(run)hints=suggestGates(state);
+   }
   }else warning='沒有辨識到連續步伐，先看過線秒數。可重新選擇清楚的短片，或手動補步。';
  }catch{
   warning='這次無法完成計步，已保留過線秒數。可以重新試一次或手動補步。';
@@ -215,9 +268,57 @@ async function runAnalysis(){
   clearTimeout(deadline);clearInterval(timer);frame.remove();
  }
  if(task!==job)return;
- task=null;screen('review');$('qSteps').hidden=true;
+ task=null;
+ if(automatic){instantResult(warning);return}
+ reviewResult(warning);
+}
+function reviewResult(warning=''){
+ video.pause();until=null;screen('review');
  $('qPrompt').textContent='核對這一趟';$('qHelp').textContent='按下方的「慢放」看各段，點影片可暫停。';
  $('qVerified').checked=false;showResults(warning);
+}
+function instantResult(warning){
+ screen('instant');
+ if(!run)hints=null;
+ $('qPrompt').textContent=run?'連續蹬地的步頻':'這段還看不清楚';
+ $('qHelp').textContent='分析 '+fmt(scanStart,1)+' 至 '+fmt(scanEnd,1)+' 秒。'+(point?'已從點選位置追蹤。':'單人模式。');
+ $('qFinish').hidden=!run;
+ $('qSave').textContent='儲存步頻估計';
+ $('replayRun').hidden=!run;
+ $('autoLines').hidden=!hints;
+ const box=$('cadenceCard');box.replaceChildren();
+ if(!run){
+  box.textContent=warning.includes('無法完成')?'分析中斷了。請換一段較短的影片或重選車手。':'需要至少四步清楚的交替蹬地。請選腳部清楚的片段，或手動標線。';
+  changed=false;return;
+ }
+ seek(run.from);
+ const card=document.createElement('div');card.className='result';
+ card.innerHTML='<small>最長連蹬 · AI 估計</small><b>'+fmt(run.rate)+' 步／秒</b><p>'+fmt(run.from,2)+' 至 '+fmt(run.to,2)+' 秒，共 '+run.count+' 步</p>';
+ box.append(card);
+ if(run.early!=null){
+  const tiles=document.createElement('div');tiles.className='tiles';
+  for(const [label,value] of [['連蹬前半',run.early],['連蹬後半',run.late]]){
+   const tile=document.createElement('div');tile.className='tile';
+   tile.innerHTML='<small>'+label+'</small><b>'+fmt(value)+' 步／秒</b>';tiles.append(tile);
+  }
+  box.append(tiles);
+ }
+ const help=document.createElement('small');
+ help.textContent=(cache.doublePeriod?'鞋部交替節奏估計，':'')+'請慢放核對選手與步數。'+(hints?'過線位置仍待核對。':'未確認三條線，暫不估算步幅和速度。');
+ box.append(help);
+ if(!hints)return;
+ const seen=new Set();$('gatePreviews').replaceChildren();$('acceptLines').disabled=true;
+ hints.forEach(({t},i)=>{
+  const b=btn('gatePreviews',[0,10,course][i]+' 米 · '+fmt(t)+' 秒',()=>{
+   video.className='focused';seek(t);
+   video.scrollIntoView({block:'nearest'});
+   const viewed=()=>{
+    if(page!=='instant'||Math.abs(video.currentTime-t)>.01)return;
+    seen.add(i);b.classList.add('on');$('acceptLines').disabled=seen.size!==3;
+   };
+   if(video.seeking)video.addEventListener('seeked',viewed,{once:true});else viewed();
+  });
+ });
 }
 function playPart(j){
  const gates=record.review.gates;
@@ -250,6 +351,7 @@ function showResults(warning=''){
  $('qWarnings').textContent=warning||(!ok?'至少一段未抓到步伐。可以先存秒數，或按下方修正。':
   count?'有 '+count+' 處需要留意，可能是滑行、漏步或過線附近的步伐。請先慢放確認。':'請先核對步數，確認後顯示步頻和每步距離。');
  $('qWarnings').hidden=q.checked;
+ if(q.doublePeriod&&!q.checked)$('qWarnings').textContent='以鞋部交替估計，峰值可能與接地時刻不同。請慢放核對過線附近的步數與左右腳。'+$('qWarnings').textContent;
  $('qSave').textContent=q.checked?'儲存這一趟':'先存秒數，稍後核對';
 }
 $('qVerified').onchange=()=>{
@@ -260,7 +362,11 @@ $('qSave').onclick=()=>{
  record.rider=name.value.trim();
  if(!record.rider){msg.textContent='請填一個代號，方便以後找紀錄。';name.focus();return}
  try{persist(record)}catch(e){msg.textContent=e.name==='QuotaExceededError'?'空間不足，請進入進階模式匯出紀錄。':e.message;return}
- video.pause();changed=false;screen('saved');showResults();
+ video.pause();changed=false;
+ if(page==='instant'){
+  $('qFinish').hidden=true;$('qPrompt').textContent='已存到本機';$('qReturn').textContent='再記一趟';return;
+ }
+ screen('saved');showResults();
 };
 name.onfocus=()=>name.select();
 distance(30);recent();screen('home');

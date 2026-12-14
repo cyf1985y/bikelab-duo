@@ -59,7 +59,7 @@ dialog{border:0;border-radius:14px;width:97vw;height:96vh;padding:12px}dialog::b
 select{appearance:none;padding-right:28px;background-image:linear-gradient(45deg,transparent 50%,#195a53 50%),linear-gradient(135deg,#195a53 50%,transparent 50%);background-position:calc(100% - 15px) center,calc(100% - 10px) center;background-size:5px 5px;background-repeat:no-repeat}
 @media(max-width:520px){.pair,#steps button{font-size:14px}.welcome{padding:13px 15px}#steps .row{flex-wrap:wrap}}
 </style>
-<link rel="stylesheet" href="quick.css">
+<link rel="stylesheet" href="quick.css?v=042">
 <body class="simple">
 <div id="quick">
  <div class="top"><div><button class="brand" id="qHome">BikeLab <span>Duo</span></button><button id="advanced">進階模式</button></div></div>
@@ -68,7 +68,7 @@ select{appearance:none;padding-right:28px;background-image:linear-gradient(45deg
    <div class="inline homeTitle"><h1>這趟跑幾米？</h1><div class="switch" aria-label="全程距離"><button id="q30" aria-pressed="true">30 米</button><button id="q50" aria-pressed="false">50 米</button></div></div>
    <div class="homeActions">
     <button class="choose movie" id="pickVideo">
-     <strong>分析影片</strong><small>標出三次過線，AI 幫你數步</small>
+     <strong>分析影片</strong><small>點一下車手，直接看步頻</small>
      <span><svg width="17" height="17" viewBox="0 0 20 20" aria-hidden="true"><path fill="currentColor" d="M4 2 18 10 4 18Z"/></svg>選擇影片</span>
      <svg class="art" viewBox="0 0 226 218" fill="none" aria-hidden="true">
       <path d="M-4 211 244 93M33 223 249 120M100 223 248 154" stroke="#448678" stroke-width="3"/>
@@ -108,9 +108,23 @@ select{appearance:none;padding-right:28px;background-image:linear-gradient(45deg
     <input type="range" id="qSeek" min="0" step=".001" value="0" aria-label="移動影片">
     <div class="controls"><button id="qPrev">退一格</button><button id="qPlay">慢放</button><button id="qNext">進一格</button></div>
     <button class="action" id="qMark"></button>
+    <button class="quiet" id="manualGates">直接標起點、10 米和終點</button>
     <div class="inline"><button class="link" id="qBack"></button><small id="qAt"></small></div>
    </div>
    <div id="qProgress" hidden><progress max="100" id="qBar"></progress><p class="note" id="qBusy" role="status"></p><button id="qCancel" class="quiet">停止分析</button></div>
+  </section>
+  <section id="instant" hidden>
+   <div id="cadenceCard" aria-live="polite"></div>
+   <div class="row" id="autoActions">
+    <button id="replayRun">慢放這段</button><button id="retryRun">重選車手</button>
+   </div>
+   <div id="autoLines" hidden>
+    <h2>找到三條可能的過線位置</h2>
+    <p class="note">依鞋底接近白線的時刻估計。逐一點開，確認前輪是否正好壓線，並確認三條線的實際距離。</p>
+    <div id="gatePreviews" class="row"></div>
+    <button class="action" id="acceptLines" disabled>已確認三個位置，看分段</button>
+   </div>
+   <button class="quiet" id="addGates">補標三條線，看步幅和速度</button>
   </section>
   <section id="qOutput" hidden>
    <h1 id="qSummary"></h1><div id="qStats"></div>
@@ -219,4 +233,4 @@ select{appearance:none;padding-right:28px;background-image:linear-gradient(45deg
 </section>
 </main><div id="toast" role="status" hidden></div>
 <dialog id="model"><div class="row"><button id="close">返回</button><button id="take" class="primary">帶回這次的步伐</button></div><small id="tip">框選選手，選取含起跑與終點的區間，執行分析後帶回步伐。</small><iframe id="engine" title="BikeLab 姿勢分析"></iframe></dialog>
-<script src="duo.js"></script><script src="motion.js"></script><script src="app.js?v=041"></script><script src="motion-ui.js"></script><script src="insights.js"></script><script src="quick.js"></script></body></html>
+<script src="duo.js"></script><script src="motion.js"></script><script src="automatic.js?v=042"></script><script src="app.js?v=042"></script><script src="motion-ui.js"></script><script src="insights.js"></script><script src="quick.js?v=042"></script></body></html>

@@ -2860,7 +2860,7 @@ vid.addEventListener('loadedmetadata',async()=>{
   vid.dispatchEvent(new Event('filmready'));
 });
 // The guided page supplies the same gate times and optional start tap as the editor.
-window.reviewFilm=async(file,start,end,point)=>{
+window.reviewFilm=async(file,start,end,point,scanLines)=>{
   await new Promise((resolve,reject)=>{
     vid.addEventListener('filmready',resolve,{once:true});
     vid.addEventListener('error',reject,{once:true});openFilm(file);
@@ -2870,6 +2870,14 @@ window.reviewFilm=async(file,start,end,point)=>{
     S.lock.start={t:start,point:S.target,rect:null,source:'tap'};S.targetSeq++;
   }
   $('t0').value=start;$('t1').value=end;$('fps').value='30';
+  if(scanLines){
+    const image=document.createElement('canvas');image.width=192;image.height=288;
+    const ctx=image.getContext('2d',{willReadFrequently:true});
+    S.scanLines=(frame)=>{
+      ctx.drawImage(frame,0,0,image.width,image.height);
+      return scanLines(ctx.getImageData(0,0,image.width,image.height).data,image.width,image.height);
+    };
+  }
   await $('runBtn').onclick();
   if(!$('busy').hidden)throw Error($('busyTitle').textContent);
 };
@@ -3008,6 +3016,7 @@ $('runBtn').onclick=async()=>{
   let box = track.box;   // v1: the same object the tracker updates in place; v2: replaced by TR.boxFor(i) every frame
   const fullScale=Math.min(1,1280/big);
   const n=Math.floor((t1-t0)*fps)+1, frames=[];
+  S.stripes=[];
   const tOCR = S.timerPt ? {cx:S.timerPt.x, cy:S.timerPt.y, box:null, reads:[]} : null;
   $('busyTitle').textContent='逐格分析中';
   const tStart=performance.now();
@@ -3040,6 +3049,9 @@ $('runBtn').onclick=async()=>{
     if(D){ fd.detectMs=performance.now()-fd._d0; fd.resultsCount=DIAGC.count; const raw=poseLib.landmarksFromResult(r, map); fd.hasPose=!!raw; fd.rejectedByTrack=!!raw && !lm; fd.lmHash= raw? edits.fnv1a64(new Uint8Array(raw.buffer)) : 'none'; fd.miss= TR ? TR.log[TR.log.length-1].missedFrames : track.miss; }
     frames.push({lm});
     if(tOCR){ const r=timerStep(tOCR); if(r){ tOCR.reads.push({i, w:r.w, txt:r.txt, conf:r.conf}); S.timerBox={x:r.cx,y:r.cy,w:r.w,h:r.h}; } }
+    if(S.scanLines&&i%Math.max(1,Math.floor(n/8))===0){
+      try{ S.stripes.push(S.scanLines(vid)); }catch{ S.stripes=[];S.scanLines=null; }
+    }
     vctx.drawImage(vid,0,0,S.W,S.H);
     if(box){ vctx.strokeStyle=css('--amber'); vctx.lineWidth=3; vctx.strokeRect(box.cx-box.size/2,box.cy-box.size/2,box.size,box.size); }
     $('busyBar').style.width=((i+1)/n*100)+'%';

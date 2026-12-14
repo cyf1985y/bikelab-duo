@@ -26,7 +26,7 @@ function render(){
   if(r.review){
    const q=r.review,z=segments(r,true);
    $('detail').innerHTML='<hr><h2>影片分段</h2>'+(q.coverage?'<p id="coverage"></p>':'')+
-    (!z.length?'<p>請依序標出 0 米、10 米及終點。</p>':(!q.checked?'<p class="status">待複核。先顯示候選步數，確認後才計算步頻及步幅。</p>':'')+cards(z)+
+    (!z.length?cadenceSummary(q)+'<p>要看分段步幅，請選同一支原片，依序標出 0 米、10 米及終點。</p>':(!q.checked?'<p class="status">待複核。先顯示候選步數，確認後才計算步頻及步幅。</p>':'')+cards(z)+
     '<p class="sub">影片用過線時間，與上方計時器資料分開。10 米線上的步只歸前段。連蹬取最長連續步列，間隔達 0.8 秒就分開，至少 3 步。長空檔可能是滑行、遮擋或漏步。</p>'+
     (z.some(x=>x.coverage&&x.coverage.usable<x.coverage.total)?'<p class="status">有未分析或缺少骨架的區段，請逐步補查。有骨架也可能抓錯人。</p>':'')+
     (z.some(x=>x.gap>=.8)?'<p class="status">有至少 0.8 秒沒有標記，請核對該段。</p>':''));
