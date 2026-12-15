@@ -1,26 +1,9 @@
 'use strict';
 // A cadence window is a sequence of intervals, never an assumed race distance.
+if(typeof module!=='undefined')globalThis.measure=require('./quality.js');
 function cadenceWindow(review){
- const {events,samples}=review;
- if(!samples||!events.length||review.method==='single')return null;
- function covered(a,b){
-  const first=Math.round((a-samples.start)*samples.fps),last=Math.round((b-samples.start)*samples.fps);
-  if(first<0||last>=samples.bits.length)return false;
-  const bits=samples.bits.slice(first,last+1);
-  return bits[0]==='1'&&bits.at(-1)==='1'&&!bits.includes('000')&&bits.split('1').length-1>=bits.length*.75;
- }
- const ds=events.slice(1).map((e,i)=>e.t-events[i].t);
- const valid=ds.filter((d,i)=>d>=.12&&d<.8&&events[i].foot!==events[i+1].foot).sort((a,b)=>a-b);
- if(valid.length<3)return null;
- const typical=valid[Math.floor((valid.length-1)/2)];
- let best=[],run=[];
- for(let i=0;i<events.length;i++){
-  const event=events[i],prev=events[i-1],dt=ds[i-1];
-  if(prev&&(prev.foot===event.foot||dt<Math.max(.12,typical*.54)||dt>=Math.min(.8,typical*1.8)||!covered(prev.t,event.t)))run=[];
-  run.push(event);
-  if(run.length>best.length)best=run.slice();
- }
- if(best.length<4)return null;
+ const best=measure.runs(review)[0];
+ if(!best)return null;
  const from=best[0].t,to=best.at(-1).t;
  const mean=arr=>(arr.length-1)/(arr.at(-1).t-arr[0].t);
  const half=Math.floor((best.length-1)/2);

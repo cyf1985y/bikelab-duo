@@ -7,7 +7,7 @@ async function analyseFilm({film,start,end,point,automatic=true,timers=false,sig
  const clock=timers?ledTimer.monitor():null;
  let timer,deadline,failed=false;
  const loadEngine=new Promise((resolve,reject)=>{
-  frame.onload=resolve;frame.onerror=reject;frame.src='engine.html?v=050';$('quick').append(frame);
+  frame.onload=resolve;frame.onerror=reject;frame.src='engine.html?v=090';$('quick').append(frame);
  });
  const stopped=new Promise((resolve,reject)=>signal.addEventListener('abort',()=>reject(Error('cancelled')),{once:true}));
  const timeout=new Promise((resolve,reject)=>deadline=setTimeout(()=>reject(Error('timeout')),Math.max(480000,(end-start)*45000)));

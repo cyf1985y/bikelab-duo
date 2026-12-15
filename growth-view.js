@@ -14,16 +14,19 @@
  function sample(){
   const rows=[];
   for(const rider of ['範例 A','範例 B'])for(const finish of [30,50]){
-   for(let i=0;i<18;i++){
-    const day=new Date(Date.UTC(2026,7,3+Math.floor(i/3)*8));
+   for(let i=0;i<24;i++){
+    const day=new Date(Date.UTC(2026,7,3+Math.floor(i/4)*8));
     const date=day.toISOString().slice(0,10);
     const m=rider==='範例 A'?1:.91;
-    const first=(2.94-.018*i+[.05,-.07,.13][i%3])*m;
-    const second=(finish-10)/20*m*(4.47-i*.027+[0,.12,-.06][i%3]);
+    const first=(2.94-.012*i+[.05,-.07,.08,.16][i%4])*m;
+    const second=(finish-10)/20*m*(4.47-i*.019+[0,-.06,.12,.24][i%4]);
     const times=[first,first+second].map(x=>+x.toFixed(3)),counts=[12-(i%4===1?0:1),Math.round((finish-10)/(1.1+.012*i))+i%2];
     const events=[];
     for(let j=0;j<2;j++)for(let k=0;k<counts[j];k++)events.push({t:1+(j?first:0)+(k+.5)*(j?second:first)/counts[j],foot:events.length%2?'R':'L'});
+    const f=.48+[.008,.012,-.005,-.012][i%4],n=Math.floor(counts[1]/2);
     rows.unshift({version:'BikeLabDuo/1',rider,finish,date,times,counts,runId:'demo'+rows.length,film:'demo'+rows.length,
+      sessionId:'demo_'+finish+'_'+date+'_'+rider,sessionOrder:i%4+1,
+      phaseClock:{meters:phases.middle(finish),at:+(first+second*f).toFixed(3),steps:[n,counts[1]-n]},
       review:{gates:[1,1+first,1+first+second],events,checked:true}});
    }
   }
@@ -64,7 +67,7 @@
   trigger?.focus?.({preventScroll:true});window.scrollTo(0,scroll);
   if(!$('plot').hidden)plotHistory();
  }
- $('growthBtn').onclick=()=>open('',+($('q50').getAttribute('aria-pressed')==='true'?50:30));
+ $('growthBtn').onclick=()=>open($('qName').value.trim(),$('q50').getAttribute('aria-pressed')==='true'?50:30);
  $('growthAdvanced').onclick=()=>open(val('person'),+val('course'));
  $('gClose').onclick=close;
  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!view.hidden)close()});
@@ -87,6 +90,8 @@
   $('gLeg').options[2].textContent='後 '+(o.finish-10)+' 米';
   $('gDateText').textContent=o.from||o.to?(o.from||'最早')+' ～ '+(o.to||'最新'):'全部練習日期';
   data=growth.analysis(records,o);selected=data.trend.length-1;
+  $('gPersonal').hidden=true;
+  if(!bad&&records.length)personalView.render($('gPersonal'),records,o,{demo});
   const {rows,best,pair,paired,missing,pending,single}=data;
   $('gDashboard').hidden=!rows.length;$('gEmpty').hidden=!!rows.length;
   $('gPrint').disabled=!rows.length;

@@ -43,3 +43,4 @@
 #batch #bList{margin-top:14px}
 @media(max-width:385px){#quick #qTimer .clock{display:none}#quick #qTimer,#quick #pickVideo{padding:14px}#batch .panel{padding:12px}}
 @media(max-height:570px){#batch .monitor{position:static}}
+#station{padding:12px 15px;border-radius:15px;background:#dceee2;margin-bottom:18px;font-size:15px;font-weight:650}#station button{margin-left:10px;font-size:15px}#station img{display:block;width:min(100%,280px);margin:10px auto}#comparePanel{margin-top:12px}#quick #openBatch small{max-width:62%}

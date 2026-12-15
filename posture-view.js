@@ -98,6 +98,7 @@ const poseView=(()=>{
    }
    if(s.n)content.append(el('small',(q.mock?'模擬資料':(s.model==='yolo'?'YOLO11m':'MediaPipe')+' · '+(q.checked?'已核對步伐':'AI 候選'))+' · 最長連蹬 '+s.n+' 步'),
     el('small',num(s.from,2)+'–'+num(s.to,2)+' 秒 · 可用 '+s.good+' ／ '+s.total+' 格'));
+   if(s.pending)content.append(el('small','其中 '+s.pending+' 步的腳別待查，相關間隔不計入左右節奏。'));
    if(s.error)content.append(el('p',s.error,'poseAlert'));
    if(!s.error){
     const first=side?(s.facing?'軀幹前傾':'軀幹傾斜'):'軀幹側傾';
@@ -120,7 +121,7 @@ const poseView=(()=>{
    const rhythm=el('div',null,'poseRhythm');
    if(s.timing){
     const t=s.timing;
-    rhythm.append(el('b','左右換腳間隔差 '+num(t.diff,0)+' 毫秒'),el('small','左 → 右 '+num(t.lr,0)+' 毫秒　右 → 左 '+num(t.rl,0)+' 毫秒'));
+    rhythm.append(el('b',t.diff<=1000/(q.samples?.fps||30)+.001?'換腳差在一格以內，無法分辨':'左右換腳間隔差約 '+num(t.diff,0)+' 毫秒'),el('small','左 → 右 '+num(t.lr,0)+' 毫秒　右 → 左 '+num(t.rl,0)+' 毫秒'));
    }else rhythm.append(el('small','換腳節奏需要左右兩個方向各 3 次清楚的交替。'));
    content.append(rhythm,el('small','角度取畫面投影中位數。回腿以髖到踝的垂直距離變化估算，取兩步一週期的中間 80% 幅度。拍攝角度、手震和遮擋都會影響結果。'));
    content.append(el('small','只比較同視角、同模型的影片。30 fps 一格約 33 毫秒，換腳時間不能代表推力或受傷風險。'));

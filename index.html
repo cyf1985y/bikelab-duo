@@ -1,5 +1,5 @@
 <!doctype html><html lang="zh-Hant"><meta charset="utf-8"><meta name="referrer" content="no-referrer"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; connect-src 'self' blob:; img-src 'self' data: blob:; media-src 'self' blob:; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>BikeLab Duo 0.7｜姿勢分析與個人成長</title>
+<title>BikeLab Duo 0.9.0 網頁版｜滑步車訓練</title>
 <style>
 *{box-sizing:border-box}body{margin:0;background:#eef1ee;color:#142f33;font:16px/1.55 system-ui,"Microsoft JhengHei",sans-serif;font-variant-numeric:tabular-nums}
 header{background:#102f33;color:white;padding:20px 5% 32px}.line,main{max-width:1100px;margin:auto}.line,.row{display:flex;align-items:center;gap:9px;flex-wrap:wrap}.line{justify-content:space-between}.brand{font:bold italic 26px Arial;letter-spacing:-1px}.brand span{color:#c4f46c}main{padding:0 14px 40px;margin-top:-15px}.card{background:white;border-radius:17px;padding:20px;margin-bottom:14px;box-shadow:0 2px 6px #234b4010}
@@ -59,19 +59,22 @@ dialog{border:0;border-radius:14px;width:97vw;height:96vh;padding:12px}dialog::b
 select{appearance:none;padding-right:28px;background-image:linear-gradient(45deg,transparent 50%,#195a53 50%),linear-gradient(135deg,#195a53 50%,transparent 50%);background-position:calc(100% - 15px) center,calc(100% - 10px) center;background-size:5px 5px;background-repeat:no-repeat}
 @media(max-width:520px){.pair,#steps button{font-size:14px}.welcome{padding:13px 15px}#steps .row{flex-wrap:wrap}}
 </style>
-<link rel="stylesheet" href="quick.css?v=050"><link rel="stylesheet" href="batch.css?v=050">
-<link rel="stylesheet" href="growth.css?v=060"><link rel="stylesheet" href="posture.css?v=070">
-<body class="simple">
+<link rel="stylesheet" href="phases.css?v=090"><link rel="stylesheet" href="footage.css?v=090"><link rel="stylesheet" href="quick.css?v=090"><link rel="stylesheet" href="batch.css?v=090">
+<link rel="stylesheet" href="growth.css?v=090"><link rel="stylesheet" href="personal.css?v=090"><link rel="stylesheet" href="posture.css?v=090">
+<link rel="stylesheet" href="lab.css?v=090"><link rel="stylesheet" href="daybook.css?v=090"><body class="simple pages">
 <div id="quick">
- <div class="top"><div><button class="brand" id="qHome">BikeLab <span>Duo</span></button><button id="advanced">進階模式</button></div></div>
+ <div class="top"><div><button class="brand" id="qHome">BikeLab <span>Duo</span></button><small id="appVersion">0.9.0</small><button id="backupOpen">備份與匯入</button><button id="advanced">進階模式</button></div></div>
  <div class="wrap">
+  <div id="activeBanner" class="riderContext" hidden></div>
   <section id="qStart">
-   <div class="inline homeTitle"><h1>這趟跑幾米？</h1><div class="switch" aria-label="全程距離"><button id="q30" aria-pressed="true">30 米</button><button id="q50" aria-pressed="false">50 米</button></div></div>
-   <div class="homeActions">
-    <button class="choose movie" id="openBatch">
-     <strong>整批分析</strong><small>同一位車手，選一支或多支</small>
-     <span><svg width="17" height="17" viewBox="0 0 20 20" aria-hidden="true"><path fill="currentColor" d="M4 2 18 10 4 18Z"/></svg>選擇影片</span>
-     <svg class="art" viewBox="0 0 226 218" fill="none" aria-hidden="true">
+   <div class="hub">
+    <div class="hubMain">
+     <div class="hubLine"><h1>今天誰練車？</h1><button id="editRider" class="hubText">車手檔案</button></div>
+     <div id="profileList" aria-label="車手選擇"></div>
+     <div class="hubLine distanceLine"><strong>練習距離</strong><div class="switch" aria-label="全程距離"><button id="q30" aria-pressed="true">30 米</button><button id="q50" aria-pressed="false">50 米</button></div></div>
+     <button class="choose movie" id="pickVideo">
+       <strong>選擇練習影片</strong><small id="pickMode">單支快看 · 多支整批分析</small>
+       <span>從相簿選片　↗</span><svg class="art" viewBox="0 0 226 218" fill="none" aria-hidden="true">
       <path d="M-4 211 244 93M33 223 249 120M100 223 248 154" stroke="#448678" stroke-width="3"/>
       <circle cx="164" cy="121" r="93" fill="#176c60"/>
       <g transform="rotate(-9 125 146)" stroke-linecap="round" stroke-linejoin="round">
@@ -85,32 +88,84 @@ select{appearance:none;padding-right:28px;background-image:linear-gradient(45deg
       </g>
      </svg>
     </button>
-    <input type="file" id="multiFile" class="file" accept="video/*" multiple>
-    <input type="file" id="qFile" class="file" accept="video/*" multiple>
-    <button id="continueBatch" hidden>繼續上次的分析</button>
-    <button class="choose" id="pickVideo"><strong>單片快看</strong><small>看步頻與姿勢</small></button>
-    <button class="choose" id="qTimer"><strong>只記秒數</strong><small>填兩個計時讀數</small>
-     <svg class="clock" viewBox="0 0 56 64" stroke="#0c6b5a" stroke-width="4" fill="none" stroke-linecap="round" aria-hidden="true"><circle cx="28" cy="36" r="22" fill="#e1f5df"/><path d="M21 4h14M28 4v8M45 18l5-5M28 36l10-11"/><circle cx="28" cy="36" r="2" fill="#0c6b5a"/></svg>
+     <input type="file" id="multiFile" class="file" accept="video/*" multiple>
+     <input type="file" id="qFile" class="file" accept="video/*" multiple>
+
+     <button id="continueBatch" hidden>繼續上次的分析</button>
+     <div class="hubTimers">
+       <button class="choose" id="qTimer"><strong>記秒數</strong><small>10 米與終點</small><svg class="clock" viewBox="0 0 56 64" stroke="#0c6b5a" stroke-width="4" fill="none" stroke-linecap="round" aria-hidden="true"><circle cx="28" cy="36" r="22" fill="#e1f5df"/><path d="M21 4h14M28 4v8M45 18l5-5M28 36l10-11"/><circle cx="28" cy="36" r="2" fill="#0c6b5a"/></svg>
     </button>
-   </div>
-   <p class="note">影片只在裝置上處理，紀錄留在這個瀏覽器。<br>BikeLab Duo 0.7</p>
-   <button id="growthBtn"><svg viewBox="0 0 40 40" fill="none" stroke="#116653" stroke-linecap="round" stroke-width="2.4" aria-hidden="true"><rect x="1" y="1" width="38" height="38" rx="12" fill="#c7f775" stroke="none"/><path d="M8 29h24M9 23l7-8 6 4 9-10M24 9h7v7" stroke-linejoin="round"/></svg><div><strong>個人成長</strong><small>進步曲線、最快配對與教練報告</small></div></button>
-   <details id="poseExample"><summary>試看側拍與背拍姿勢</summary>
+       <button class="choose" id="phaseMode"><strong>智慧分段</strong><small>起跑、中段、末段</small><svg class="clock" viewBox="0 0 48 48" fill="none" stroke="#12705c" stroke-width="3" stroke-linecap="round"><path d="M6 37h36M11 31V21M24 31V8M37 31V15"/><circle cx="24" cy="8" r="4" fill="#c4f46c"/></svg></button>
+     </div>
+     <p class="hubHint" id="hubHint" role="status"></p>
+    </div>
+    <div class="hubSide">
+     <section id="diary"><div class="hubLine"><h2>每日練習</h2><button id="goToday" class="hubText">今天</button></div>
+      <div class="hubLine dayLine"><select id="daySelect" aria-label="練習日期"></select><span id="dayIdentity"></span></div>
+      <div id="dayStats"></div>
+      <div id="dayRecords"><div class="hubLine"><strong id="dayTotal"></strong><button class="hubText" id="pendingOnly">待核對</button></div>
+       <div id="qRecent"></div></div>
+      <div class="hubLine"><button class="hubText" id="previousDay">上一個練習日</button><button class="hubText" id="qAll">全部紀錄</button></div>
+     </section>
+     <button id="growthBtn"><svg viewBox="0 0 40 40" fill="none" stroke="#116653" stroke-linecap="round" stroke-width="2.4" aria-hidden="true"><rect x="1" y="1" width="38" height="38" rx="12" fill="#c7f775" stroke="none"/><path d="M8 29h24M9 23l7-8 6 4 9-10M24 9h7v7" stroke-linejoin="round"/></svg><div><strong>個人成長</strong><small>個人基準、同組前後變化與教練報告</small></div></button>
+
+     <details id="extraTools"><summary>其他訓練工具</summary>
+      <div class="toolGrid"><button id="openBatch">指定整批分析</button>
+
+      <button id="backupTools">整份訓練備份</button></div>
+      <details id="poseExample"><summary>試看側拍與背拍姿勢</summary>
     <p class="note">模擬資料 · 不會存入訓練紀錄。</p>
     <div class="poseTabs"><button id="sideSample">側拍範例</button><button id="rearSample">背拍範例</button></div>
     <div id="exampleBody"></div>
    </details>
    <button id="pastBatches" class="link" hidden>已存的整批報告</button>
-   <div class="divider"><div class="inline"><h2>最近練習</h2><button class="link" id="qAll">全部紀錄</button></div><div id="qRecent"></div></div>
+   <button id="raceMode"><svg viewBox="0 0 40 40" aria-hidden="true" fill="#c6f775"><path d="M6 4h3v32H6zm4 2h7v7h-7zm14 0h7v7h-7zm-7 7h7v7h-7zm14 0h7v7h-7zm-21 7h7v7h-7zm14 0h7v7h-7z"/></svg><span><b>比賽分析 · 試用</b><small>手動標記起跑與過線位置</small></span></button>
+
+     </details>
+     <div id="station">0.9.0 網頁版 · 影片在裝置上分析，紀錄保存在這個瀏覽器。換裝置前請備份。</div>
+    </div>
+   </div>
+   <dialog id="detailDialog" aria-label="訓練紀錄"><div class="hubLine"><strong>這趟練習</strong><button id="detailClose" class="hubText">關閉</button></div><div id="dayDetail"></div></dialog>
+   <dialog id="profileDialog" aria-labelledby="profileHeading">
+    <form id="profileForm">
+     <div class="hubLine"><h2 id="profileHeading">車手檔案</h2><button type="button" class="hubText" id="profileClose">關閉</button></div>
+     <p class="hubHint">資料保存在這部裝置。代號對應原有紀錄，不會改寫舊成績。</p>
+     <label>車手代號<input id="profileName" required maxlength="48" autocomplete="off"></label>
+     <div class="hubDuo"><label>身高（公分）<input id="profileHeight" type="number" min="30" max="250" step="0.1" inputmode="decimal"></label>
+     <label>體重（公斤）<input id="profileWeight" type="number" min="3" max="250" step="0.1" inputmode="decimal"></label></div>
+     <label>車款<input id="profileBike" maxlength="48" placeholder="選填"></label>
+     <div class="hubDuo"><label>安全帽顏色<select id="profileHelmet"><option value="red">紅色</option><option value="pink">粉紅色</option><option value="mint">綠色</option><option value="blue">藍色</option><option value="orange">橘色</option><option value="purple">紫色</option></select></label>
+     <label>常用距離<select id="profileCourse"><option value="30">30 米</option><option value="50">50 米</option></select></label></div>
+     <p id="profileMessage" role="alert"></p>
+     <button id="profileSave" class="action">儲存車手檔案</button>
+     <button type="button" class="quiet" id="profileAdd">＋ 新增其他車手</button>
+    </form>
+   </dialog>
+   <dialog id="backupDialog" aria-labelledby="backupHeading">
+    <div class="hubLine"><h2 id="backupHeading">訓練備份</h2><button id="backupClose" class="hubText">關閉</button></div>
+    <p id="backupCount"></p>
+    <small>包含車手檔案、身高體重、備註與已儲存的訓練紀錄，每趟只保留最新版本。不含原片、未存草稿、比賽或獨立核對資料。請妥善保管。</small>
+    <button class="action" id="backupSave">下載全部車手備份</button>
+
+    <button class="quiet" id="backupPick">選擇 JSON 備份或舊版紀錄</button>
+    <input type="file" class="file" id="backupFile" accept=".json,application/json">
+    <div id="importPreview" hidden><div id="importText"></div><button class="action" id="backupConfirm">確定合併</button></div>
+    <p role="status" id="backupMessage"></p>
+   </dialog>
   </section>
   <section id="batch" hidden></section>
   <section id="qField" hidden>
-   <div class="smallTitle" id="qFieldTag"></div><h1>計時器顯示幾秒？</h1>
-   <div class="panel"><div class="two timer"><label>10 米<input id="shortTime" inputmode="decimal" type="number" placeholder="秒" min="0" step=".001"></label><label><span id="endTimeLabel"></span><input id="endTime" inputmode="decimal" type="number" placeholder="秒" min="0" step=".001"></label></div>
+   <div class="smallTitle" id="qFieldTag"></div><h1>每條線的累計秒數</h1>
+   <label>練習日期<input type="date" id="practiceDate"></label>
+   <button id="phaseVideo" class="quiet">改用影片標記過線</button><input id="phaseFile" type="file" class="file" accept="video/*">
+   <div class="panel"><label id="phaseToggle"><input type="checkbox" id="phaseOn"><span id="phaseLabel"></span></label>
+   <div class="phaseInputs timer" id="clockInputs"><label>10 米<input id="shortTime" inputmode="decimal" type="number" placeholder="秒" min="0" step=".001"></label><label id="middleTimeLabel"><span id="middleLabel"></span><input id="middleTime" inputmode="decimal" type="number" placeholder="秒" min="0" step=".001"></label><label><span id="endTimeLabel"></span><input id="endTime" inputmode="decimal" type="number" placeholder="秒" min="0" step=".001"></label></div>
    <p class="note" id="qSplit" aria-live="polite"></p>
    <details id="qMore"><summary>我也有數步數（選填）</summary>
-   <div class="two"><label>前 10 米<input id="shortCount" type="number" min="0" inputmode="numeric"></label><label>10 米到終點<input id="longCount" type="number" min="0" inputmode="numeric"></label></div>
-   <p class="note">左右腳各蹬一次，算兩步。</p></details></div>
+   <div class="phaseInputs" id="countInputs"><label>前 10 米<input id="shortCount" type="number" min="0" inputmode="numeric"></label><label id="longLabel">10 米到終點<input id="longCount" type="number" min="0" inputmode="numeric"></label><label id="midCountLabel"><span id="midRange"></span><input id="midCount" type="number" min="0" inputmode="numeric"></label><label id="tailCountLabel"><span id="tailRange"></span><input id="tailCount" type="number" min="0" inputmode="numeric"></label></div>
+   <p class="note">各段分別計步，請勿填累計步數。左右腳各蹬一次算兩步。壓線的步歸前段。</p></details></div>
+   <div id="phasePreview" aria-live="polite"></div>
+   <details id="phaseSample" class="panel"><summary>看三段模擬範例</summary><div id="phaseExample"></div></details>
   </section>
   <section id="qFilm" hidden>
    <div class="steps" id="qSteps"></div><h1 id="qPrompt" aria-live="polite"></h1>
@@ -119,11 +174,12 @@ select{appearance:none;padding-right:28px;background-image:linear-gradient(45deg
    <div id="qScrub">
     <input type="range" id="qSeek" min="0" step=".001" value="0" aria-label="移動影片">
     <div class="controls"><button id="qPrev">退一格</button><button id="qPlay">慢放</button><button id="qNext">進一格</button></div>
+    <button class="quiet" id="qMid" hidden></button>
     <button class="action" id="qMark"></button>
     <button class="quiet" id="manualGates">直接標起點、10 米和終點</button>
     <div class="inline"><button class="link" id="qBack"></button><small id="qAt"></small></div>
    </div>
-   <div id="qProgress" hidden><progress max="100" id="qBar"></progress><p class="note" id="qBusy" role="status"></p><button id="qCancel" class="quiet">停止分析</button></div>
+   <div id="qCapture" hidden></div><div id="qProgress" hidden><progress max="100" id="qBar"></progress><p class="note" id="qBusy" role="status"></p><button id="qCancel" class="quiet">停止分析</button></div>
   </section>
   <section id="instant" hidden>
    <div id="cadenceCard" aria-live="polite"></div>
@@ -148,7 +204,7 @@ select{appearance:none;padding-right:28px;background-image:linear-gradient(45deg
   <section id="qOutput" hidden>
    <h1 id="qSummary"></h1><div id="qStats"></div>
    <div id="qReview" hidden><div id="qWarnings" class="status"></div>
-    <label class="check"><input type="checkbox" id="qVerified">我已看過兩段影片，確認選手、過線和步數正確</label></div>
+    <label class="check"><input type="checkbox" id="qVerified">我已確認車手、各條線的距離與過線時間、步數及滑行</label></div>
    <button class="quiet" id="qEdit">修正步伐或過線位置</button>
   </section>
   <p id="qMsg" class="status" role="alert"></p>
@@ -161,21 +217,21 @@ select{appearance:none;padding-right:28px;background-image:linear-gradient(45deg
  </div>
 </div>
 
-<header><div class="line"><div class="brand">BikeLab <span>Duo</span> <small style="display:inline;color:#c4f46c">0.7</small></div><nav><button id="simpleMode">簡易模式</button><button id="fieldMode" class="on">現場快記</button> <button id="deskMode">影片複核</button> <button id="trendMode">個人趨勢</button></nav></div></header>
+<header><div class="line"><div class="brand">BikeLab <span>Duo</span> <small style="display:inline;color:#c4f46c">0.9.0</small></div><nav><button id="simpleMode">簡易模式</button><button id="fieldMode" class="on">現場快記</button> <button id="deskMode">影片複核</button> <button id="trendMode">個人趨勢</button></nav></div></header>
 <main>
 <section class="card welcome">
 <details id="guide"><summary>第一次使用？看操作說明</summary>
 <h2>只記秒數</h2>
 <p>每趟按「新一趟」，輸入固定代號、距離和同一趟的兩個累計秒數。後段步數只算 10 米到終點，左右腳各蹬一次算兩步。沒數步就留白。</p>
-<h2>查看姿勢</h2><p>從「單片快看」點選車手。完成後展開「姿勢分析」，拖曳角度曲線下方的滑桿回看原片。側拍請讓全身入鏡，背拍請保持鏡頭水平。舊影片需要重新分析才會有姿勢數據。</p><h2>從影片算步頻和步幅</h2>
+<h2>查看姿勢</h2><p>從「選擇練習影片」選一支影片，點選車手。完成後展開「姿勢分析」，拖曳角度曲線下方的滑桿回看原片。側拍請讓全身入鏡，背拍請保持鏡頭水平。舊影片需要重新分析才會有姿勢數據。</p><h2>從影片算步頻和步幅</h2>
 <ol><li>先填選手代號和距離。沒有計時器時，兩個秒數都留空。</li>
 <li>開「影片複核」選原片。按「BikeLab AI 偵測」，框選車手、選擇時段、開始分析，完成後帶回步伐。也能直接逐步按左腳、右腳。</li>
 <li>暫停在同一輪胎分別通過起點、10 米和終點的時刻，依次按三個「標」按鈕。核對腳別、漏步與滑行後勾選「已核對」。</li>
 <li>向下看兩段的步頻和平均每步距離。只有固定機位直線影片才適合另標車輪位置，看逐步速度。</li></ol>
 <h2>保存與換機</h2>
-<p>按「存到本機」保存在目前瀏覽器。換手機或換網址前，先「匯出紀錄」，再到新裝置「匯入紀錄」。要複核畫面，請另外保留同一支原片。進階 GPU 校正需要另備電腦版。</p>
+<p>按「存到本機」保存在目前瀏覽器。換手機或換網址前，先「匯出紀錄」，再到新裝置「匯入紀錄」。要複核畫面，請另外保留同一支原片。</p>
 </details>
-<small>影片在裝置上分析，紀錄保存在本機。建議使用代號，定期匯出備份。</small>
+<small>影片由本機瀏覽器分析，不會上傳。建議使用代號，定期匯出備份。</small>
 </section>
 <section class="card"><div class="row"><button id="newRun">＋ 新一趟</button><button id="demo">看範例</button><label class="btn">匯入紀錄<input class="file" type="file" accept=".json,application/json" id="load"></label><button id="save">存到本機</button><button class="primary" id="share">匯出紀錄</button></div>
 <details><summary style="margin-top:12px">本機歷史紀錄 <span id="num"></span></summary><div id="history"></div></details>
@@ -190,18 +246,18 @@ select{appearance:none;padding-right:28px;background-image:linear-gradient(45deg
 <p class="sub">第二欄只填後段步數。沒有計步時，先看時間與速度。</p>
 <label>訓練備註<input id="note" maxlength="200" placeholder="如 第三趟、單人、逆風"></label>
 </section>
-<section class="card"><h2>進階選用 · 電腦 GPU</h2>一般影片可直接在網頁分析。若已安裝電腦版，可用手機選一支已存的背拍影片，標好起點、選手和終點後匯出。將未轉檔的原片和 JSON 一起帶回電腦，執行「手機紀錄轉 GPU.cmd」。<p class="sub">只記成績也可以。JSON 不含影片，本機歷史只保存在這個瀏覽器。</p><button id="goDesk">選原片與標記</button></section>
+<section class="card"><h2>影片逐格複核</h2><p>選擇原片、標記過線時間，再檢查步數與左右腳。</p><button id="goDesk">選原片與標記</button></section>
 </div><div>
 <section class="card"><div class="tag" id="label">分段</div><h2 id="headline">等待計時</h2><div id="result"></div></section>
 <section class="card" id="desk" hidden><h2>原片與過線時間</h2><p class="sub">先對好選手和趟次。兩端使用相同的輪子過線。逐格按鈕依取樣率移動，變動幀率的影片請以畫面為準。</p>
 <div class="row"><label class="btn">選擇原片<input class="file" id="film" type="file" accept="video/*"></label><label class="btn" id="recordBtn">手機拍攝<input class="file" id="camera" type="file" accept="video/*" capture="environment"></label><button class="primary" id="ai">BikeLab AI 偵測</button></div>
 <div id="copyClip" hidden><a id="keepClip" class="btn" download>另存本次原片</a><small>拍攝結果可能只在這一頁，請在關閉前另存原片。傳給電腦時請選這一份，不要經通訊軟體壓縮。</small></div>
 <small id="filename"></small><div id="warning" class="status" hidden></div>
-<div id="tools" hidden><video id="vid" playsinline controls muted preload="auto"></video><b id="pos"></b><input type="range" id="seek" min="0" step="0.001" aria-label="定位影片">
+<div id="tools" hidden><button id="labTrain">獨立核對這趟數據</button><video id="vid" playsinline controls muted preload="auto"></video><b id="pos"></b><input type="range" id="seek" min="0" step="0.001" aria-label="定位影片">
 <canvas id="stampLine" width="900" height="36" aria-label="步伐與待查區間"></canvas>
 <div class="row"><button id="prev">上一格</button><select id="fps" style="width:auto" aria-label="每秒取樣數"><option>30</option><option>60</option><option>15</option></select><button id="next">下一格</button></div>
 <div class="row" id="gates" style="margin:10px 0"></div><div class="row" id="seekGates"></div>
-<details id="launch"><summary>手機交接 · 選定 GPU 分析區間</summary>
+<details hidden id="launch"><summary>手機交接 · 選定 GPU 分析區間</summary>
 <p class="sub">先把影片停在起跑前約半秒，擷取第一格並在下圖點胸口。再移到終點後約半秒，設為結尾。這兩個位置只決定要分析的範圍，與上方過線點分開。</p>
 <div class="row"><button id="seedStart">擷取目前格</button><button id="seedStop">目前格設為結尾</button></div>
 <canvas id="seedPic" hidden aria-label="點選要追蹤的選手胸口"></canvas>
@@ -213,18 +269,18 @@ select{appearance:none;padding-right:28px;background-image:linear-gradient(45deg
 <label>練習方式<select id="method"><option value="alternating">雙腳交替</option><option value="single">單腳專項（不提示左右交替）</option></select></label>
 <p class="sub">綠線是已列入的步伐，橘色是待查位置。點選提示後先看慢放，再停在實際接地格。提示不會增加步數。</p>
 <div id="issues"></div><p id="issueText"></p><div class="row" id="issueActions"></div>
-<details id="gpuPanel"><summary>電腦進階 · 載入 GPU 比對</summary>
-<p class="sub">使用「GPU 計步.cmd」選取同一支背拍原片。匯入產生的 .steps.json，比對目前清單。選用整批時會換掉標記，仍可撤銷。</p>
+<details hidden id="gpuPanel"><summary>電腦進階 · 載入 GPU 比對</summary>
+<p class="sub">可從電腦版匯入相同原片的 .steps.json，比對目前清單。選用整批時會換掉標記，仍可撤銷。</p>
 <label class="btn">讀取 GPU 候選<input class="file" id="gpuFile" type="file" accept=".json,application/json"></label>
 <small id="gpuNote"></small><button id="useGPU" hidden>改用 GPU 候選清單</button>
 </details>
 </div>
 <hr><h2>逐步標記</h2><p class="sub">以腳接觸地面並推進的畫面為準。只補踩平衡、煞車或雙腳滑行時不計。AI 標記需人眼確認。</p>
 <div class="row"><button id="left">＋ 左腳</button><button id="right">＋ 右腳</button><button id="undo">撤銷</button></div>
-<div id="steps"></div><label class="check"><input type="checkbox" id="verified">已核對選手、三個過線點、漏步與滑行</label><small id="verifyHint"></small>
+<div id="steps"></div><label class="check"><input type="checkbox" id="verified">已核對車手、各條線的距離與過線時間、漏步與滑行</label><small id="verifyHint"></small>
 <div id="calibrate" hidden><h2>後段接地校正</h2><p class="sub" id="planText"></p><div class="row" id="planButtons"></div></div>
 <details id="locate" hidden><summary>固定鏡頭 · 標定每一步的車輪位置</summary>
-<p class="sub">先核對過線與步伐。只適用全程固定鏡頭、直線平地，沒有跟拍、縮放或畫面漂移。三次過線和每步都點同一輪胎與地面的接點。看不清就跳過。</p>
+<p class="sub">先核對過線與步伐。只適用全程固定鏡頭、直線平地，沒有跟拍、縮放或畫面漂移。各條過線和每步都點同一輪胎與地面的接點。看不清就跳過。</p>
 <label class="check"><input type="checkbox" id="fixed">已確認鏡頭固定，三個過線位置都看得清楚</label>
 <div id="pinTools" hidden><label>選擇過線或接地時刻<select id="target"></select></label>
 <div class="row"><button id="backPin">上一點</button><button id="skipPin">下一點</button><button id="dropPin">清除此點</button></div>
@@ -273,6 +329,7 @@ select{appearance:none;padding-right:28px;background-image:linear-gradient(45deg
    </details>
   </div>
   <div id="gReportTitle"></div>
+  <div id="gPersonal" hidden></div>
   <div id="gEmpty" hidden></div>
   <div id="gDashboard">
    <section class="g-banner"><div id="gHero"></div><div id="gMeta"></div></section>
@@ -311,4 +368,4 @@ select{appearance:none;padding-right:28px;background-image:linear-gradient(45deg
   </details>
  </div>
 </section>
-<script src="posture.js?v=070"></script><script src="posture-view.js?v=070"></script><script src="duo.js"></script><script src="motion.js"></script><script src="automatic.js?v=050"></script><script src="rear.js?v=050"></script><script src="app.js?v=070"></script><script src="motion-ui.js"></script><script src="insights.js"></script><script src="display.js?v=050"></script><script src="analyse.js?v=050"></script><script src="session.js?v=070"></script><script src="batch.js?v=070"></script><script src="quick.js?v=070"></script><script src="growth.js?v=060"></script><script src="growth-view.js?v=070"></script></body></html>
+<section id="analysisLab" hidden></section><script src="footage.js?v=090"></script><script src="check-steps.js?v=090"></script><script src="precision.js?v=090"></script><script src="quality.js?v=090"></script><script src="posture.js?v=090"></script><script src="posture-view.js?v=090"></script><script src="phases.js?v=090"></script><script src="phase-view.js?v=090"></script><script src="duo.js?v=090"></script><script src="motion.js?v=090"></script><script src="automatic.js?v=090"></script><script src="rear.js?v=090"></script><script src="app.js?v=090"></script><script src="motion-ui.js?v=090"></script><script src="insights.js?v=090"></script><script src="display.js?v=090"></script><script src="analyse.js?v=090"></script><script src="session.js?v=090"></script><script src="bridge.js?v=090"></script><script src="batch.js?v=090"></script><script src="growth.js?v=090"></script><script src="personal.js?v=090"></script><script src="personal-view.js?v=090"></script><script src="daybook.js?v=090"></script><script src="home.js?v=090"></script><script src="quick.js?v=090"></script><script src="growth-view.js?v=090"></script><script src="lab-math.js?v=090"></script><script src="audit-ui.js?v=090"></script><script src="race-ui.js?v=090"></script><script src="lab.js?v=090"></script></body></html>

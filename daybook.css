@@ -1,0 +1,103 @@
+/* Training workspace */
+#quick [hidden]{display:none!important}
+#quick .top>div{max-width:1040px;gap:12px}
+#quick .top{padding:9px 20px}
+#appVersion{margin-right:auto;font-size:12px;letter-spacing:1px;color:#cce5db}
+#quick #backupOpen{border:1px solid #629186;border-radius:10px;padding:7px 13px;font-size:14px}
+#quick .wrap:has(#qStart:not([hidden])){max-width:1070px;padding-top:28px}
+.hub{display:grid;grid-template-columns:1.05fr 1fr;gap:24px;align-items:start}
+.hubMain,.hubSide{min-width:0}
+#quick .hubLine,.hubDuo{display:flex;gap:10px;align-items:center;justify-content:space-between}
+#quick .hubText{border:0;background:none;color:#0c6e5d;font-size:14px;padding:6px 2px;min-height:40px;font-weight:650}
+#quick #profileList{display:flex;gap:10px;overflow:auto;scrollbar-width:thin;position:relative;padding:1px 1px 5px;margin:11px 0 8px}
+#quick .riderChip{position:relative;display:flex;gap:11px;flex:1;min-width:calc(50% - 6px);align-items:center;text-align:left;border-radius:17px;background:white;border:2px solid transparent;padding:15px 12px;min-height:92px}
+#quick .riderChip[aria-pressed=true]{border-color:#1b7964;background:#f9fff4}
+#quick .riderChip svg{width:52px;flex-shrink:0}
+.riderChip span,.riderChip strong,.riderChip small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.riderChip strong{font-size:20px;color:#153f39}.riderChip small{font-size:13px;letter-spacing:.3px;margin-top:2px;color:#49675f}
+.riderChip i{position:absolute;right:8px;top:7px;display:grid;place-items:center;background:#126652;color:white;width:18px;height:18px;border-radius:50%;font:700 13px system-ui}
+.distanceLine{padding:4px 1px 14px}.distanceLine strong{font-size:17px}
+#quick .distanceLine .switch button{min-width:80px}
+#quick #pickVideo{min-height:181px;padding:21px 24px;background:#105649;color:#fff;box-shadow:0 5px 12px #124b3d14}
+#quick #pickVideo strong{font-size:26px}#quick #pickVideo .art{width:40%;max-height:98%}
+#quick #pickVideo small{color:#daeee6;font-size:14px}#quick #pickVideo span{display:block;margin-top:13px;background:#c4f46c;color:#143d32;font-weight:750;padding:11px 17px}
+#quick #checkSetting{display:flex;align-items:center;margin:11px 0;gap:10px;padding:0 4px;color:#174e47;cursor:pointer;font-size:15px;font-weight:650}
+#quick #checkSetting input{min-width:21px;max-width:21px;width:21px;height:21px;min-height:21px;margin:0;accent-color:#126652}
+#checkSetting small{display:block;font-weight:400;color:#587168;font-size:13px}
+.hubTimers{display:grid;grid-template-columns:1fr 1fr;gap:11px;margin-top:13px}
+#quick .hubTimers .choose{min-height:100px;background:#fff;color:#103f3a;border:1px solid #dae6e0;border-radius:16px;box-shadow:none;margin:0;padding:16px}
+#quick .hubTimers strong{font-size:20px}#quick .hubTimers small{margin:0;color:#506c63;font-weight:450;font-size:13px}
+#quick .hubTimers #phaseMode{margin:0;min-height:100px;background:#fff;color:#103f3a;border:1px solid #dae6e0;border-radius:16px}
+#quick .hubTimers #phaseMode small{color:#506c63}
+#quick #station:empty{display:none}
+#quick .hubTimers .clock{width:41px;right:15px;top:20px}
+#quick .hubHint:not(:empty){font-size:14px;background:#e3f2de;border-radius:10px;margin:11px 0 0;padding:10px;color:#245140}
+#quick #continueBatch{width:100%;background:#ffedc5;color:#674211;border-color:#efd29d;margin:10px 0 0}
+#diary,#extraTools{background:white;border:1px solid #dce8df;border-radius:18px;padding:16px 19px}
+#quick #diary h2{font-size:21px}.dayLine{margin:5px 0 13px}
+#quick #daySelect{width:auto;max-width:70%;font-size:15px;padding:8px 10px;background:#f4f8f6;border:1px solid #d6e3db;font-weight:600}
+#dayIdentity{font-size:15px;color:#215d4c;overflow-wrap:anywhere;text-align:right}
+.dayEmpty{padding:18px;background:#f3f7f5;text-align:left;border-radius:13px;color:#264e44;font-size:15px;margin:10px 0}
+.dayEmpty p{font-size:14px;margin:5px 0 0;line-height:1.65;color:#536f67}
+#quick .dayEmpty .hubText{margin:4px 8px 0 0}
+.bestRun{background:#123e38;padding:12px 14px;border-radius:14px;margin-bottom:8px}
+#quick .bestRun small{display:block;color:#c7e4d9;font-size:13px}
+.dayNumbers{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:10px 0 4px}
+.dayNumbers b{display:block;color:#fff;font-size:22px;line-height:1.25;letter-spacing:-.5px;font-variant-numeric:tabular-nums}
+.dayNumbers div:first-child b{color:#c9f881}
+#quick small.dayInfo{font-size:13px;color:#4f6d64}
+#dayRecords{margin-top:12px}#quick #qRecent{max-height:287px;overflow:auto;padding:0 2px}
+#quick #qRecent .record{padding:11px 12px;background:#f3f7f5;border:none;margin:7px 0;gap:8px}
+#quick #qRecent b{font-size:15px}#quick #qRecent strong{font-size:17px}
+#quick #qRecent small{font-size:13px;color:#5b716c}
+#quick #growthBtn{margin-top:13px;border:1px solid #cde2ce;padding:14px 16px;background:#def0da}
+#quick #growthBtn strong{font-size:18px}
+#quick #growthBtn small{font-size:14px;margin-top:2px}
+#quick #extraTools{margin:12px 0 0;padding:14px 17px}
+#extraTools summary{cursor:pointer;font-size:16px;font-weight:650;color:#245d51}
+.toolGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(135px,1fr));margin:12px 0 8px;gap:8px}
+#quick .toolGrid button,#quick .toolGrid #checkVideo{margin:0;padding:10px;font-size:14px;font-weight:600;text-align:center}
+#quick #station{color:#557068;margin:12px 2px 0;font-size:13px;overflow-wrap:anywhere}
+#quick #station button{margin-left:6px;font-size:14px;min-height:41px}
+#quick #station img{display:block;margin:10px auto;max-width:100%}
+#quick dialog{padding:20px;border-radius:20px;background:#fff;width:min(430px,94vw);height:auto;max-height:90svh;color:#193e36;overflow-y:auto}
+#quick dialog label{margin:12px 0 0;display:block;font-size:14px}
+#quick dialog :is(input:not(.file),select){display:block;padding:9px 11px;margin-top:4px;font-size:16px;width:100%;min-height:45px}
+#quick dialog [readonly]{background:#eff4f1;color:#365b52}
+#quick dialog .action,#quick dialog .quiet{font-size:16px;width:100%;padding:12px}
+#quick dialog small,#quick .hubHint{font-size:14px;line-height:1.55}
+#quick dialog [role=alert],#quick dialog [role=status]{font-size:14px;color:#864221;margin:8px 0}
+.hubDuo>label{flex:1}#backupCount{margin:5px 0 10px;font-size:17px;font-weight:bold}
+#importPreview{padding:12px;background:#edf6ef;color:#225248;border-radius:12px;margin-top:12px}
+#quick .riderContext{margin:0 0 10px;color:#216a59;font-size:14px;font-weight:650}
+#quick button{touch-action:manipulation}
+@media(max-width:800px){
+ .hub{grid-template-columns:1fr;gap:16px}#quick .wrap:has(#qStart:not([hidden])){max-width:580px;padding-top:14px}
+ #quick .top{padding:8px 14px}#quick .top>div{max-width:560px;gap:10px}
+ #quick .riderChip{padding:11px;gap:8px;min-height:78px}#quick .riderChip svg{width:43px}
+ .riderChip strong{font-size:18px}.riderChip small{font-size:12px}
+ #quick #pickVideo{padding:18px;min-height:150px}#quick #pickVideo strong{font-size:23px}
+ #quick #pickVideo span{margin-top:9px;padding:10px 14px}#quick .hubTimers .choose{padding:12px;min-height:84px}
+ #quick .hubTimers #phaseMode{min-height:84px}
+ #quick .hubTimers .clock{width:31px;right:12px;top:16px}#quick .hubTimers strong{font-size:18px}
+ #diary{padding:13px 14px}#quick .hubTimers small{font-size:13px}
+ .dayNumbers b{font-size:21px}
+}
+@media(max-width:430px){
+ #quick .top #advanced,#quick #backupOpen{font-size:13px;padding:6px 7px}
+ #quick .top .brand{font-size:21px}#quick .top>div{gap:6px}
+ #quick .riderChip{gap:4px;padding:10px 6px}#quick .riderChip svg{width:36px}
+ #quick .hubTimers .clock{width:25px;right:8px;top:11px}
+ #quick #pickVideo .art{width:37%}#quick #pickVideo small{font-size:13px}
+ .riderChip i{width:14px;height:14px;right:5px;top:4px;font-size:10px}
+ #quick .distanceLine .switch button{min-width:66px}
+}
+@media(max-width:370px){#appVersion{display:none}.riderChip small{font-size:11px}#quick .hubTimers .clock{display:none}#quick #pickVideo small{font-size:12px}#quick #pickVideo .art{width:31%}}
+html[data-pocket] :is(#advanced,#pickVideo,#phaseVideo,#extraTools,#station,#continueBatch,#addGates,#qAll){display:none!important}
+html[data-pocket] #quick .hubTimers .choose{background:#12574d;color:#fff;min-height:142px;justify-content:end}
+html[data-pocket] #quick .hubTimers small{color:#c5ebdc}
+html[data-pocket] #quick .hubTimers #phaseMode{background:#12574d;color:#fff;min-height:142px}
+html[data-pocket] #quick .hubTimers #phaseMode small{color:#c5ebdc}
+html[data-pocket] #quick .hubTimers .clock{display:block;width:37px;top:16px;left:14px;background:#deefda;border-radius:50%;padding:4px}
+html[data-pocket] #appVersion{display:block}
+@media(max-width:370px){html[data-pocket] #appVersion{font-size:11px}}

@@ -112,6 +112,7 @@ const batchUI=(()=>{
     $(id).value=job[k];$(id).oninput=()=>{job[k]=k==='finish'?+$(id).value:$(id).value;checkpoint()}
    }
   }else top.append(el('p',info(),'note'));
+  if(left.length)bridge.chooser(top);
   if(missing.length){
    top.append(el('p','進度已保留。重選原片即可繼續分析或看畫面，已完成的影片不用重跑。','status'),picker('重新連結原片',true));
   }
@@ -144,6 +145,7 @@ const batchUI=(()=>{
   }},'link'));
  }
  function reviewLabel(c){
+  if(c.record.review.recheck?.status==='changed')return '網頁重跑有差異，請核對';
   if(c.record.review.checked)return '已核對分段';
   const run=cadenceWindow(c.record.review);
   return (run?fmt(run.rate)+' 步／秒':'步頻待查')+' · '+(c.record.times[1]?'計時器已核對':c.reads.length?'讀到 '+c.reads.length+' 組候選':'過線待核對');
@@ -168,6 +170,8 @@ const batchUI=(()=>{
   if(working)return;
   job.rider=job.rider.trim();
   if(!job.rider||!job.date)return fail('請填車手代號及練習日期。');
+  const compute=$('compute').value;
+  const repeatWeb=compute!=='fast'&&$('repeatWeb').checked;
   job.started=true;checkpoint();working=true;
   const sid=session;
   draw('<p class="smallTitle" id="bTitle"></p><h1 id="bNow"></h1><div class="panel"><strong id="bClip"></strong><progress id="clipProgress" max="100" value="0"></progress><p class="note" id="clipStatus" role="status"></p><hr><div id="bDone"></div></div><button class="quiet" id="bPause">暫停並保留進度</button><p class="note">分析期間請保持頁面開啟。暫停時會保留已完成的趟次。</p>');
@@ -186,21 +190,52 @@ const batchUI=(()=>{
     if(signal.aborted)break;
     const end=Math.min(duration,c.start+20);
     if(end-c.start<.8)throw Error('片段太短，請重新選起點');
-    const pass=wider=>analyseFilm({film,start:c.start,end,point:c.point,timers:!wider,wider,signal,progress:(n,text)=>{
-     if(!signal.aborted&&sid===session){$('clipProgress').value=n;$('clipStatus').textContent=(wider?'重新追蹤車手 · ':'')+text}
+    const pass=(wider,replay=false)=>analyseFilm({film,start:c.start,end,point:c.point,timers:!wider,wider,signal,progress:(n,text)=>{
+     if(!signal.aborted&&sid===session){$('clipProgress').value=n;$('clipStatus').textContent=(replay?'獨立重跑 · ':wider?'重新追蹤車手 · ':'')+text}
     }});
-    let scan=await pass(false);
+    let gpu=null,gpuWarning=null;
+    if(compute!=='browser'){
+     try{
+      gpu=await bridge.compute(film,c,end,signal,(n,text)=>{
+       if(!signal.aborted&&sid===session){$('clipProgress').value=n;$('clipStatus').textContent=text}
+      });
+     }catch(err){
+      if(signal.aborted||compute==='fast')throw err;
+      gpuWarning='這次僅網頁版。GPU 未完成，'+err.message;
+     }
+    }
+    if(signal.aborted||sid!==session)break;
+    let scan={reads:[]},usedWide=false,recheck=null;
+    try{
+    if(compute!=='fast'){
+    scan=await pass(false);
     if(!signal.aborted&&c.point&&(!scan.run||scan.run.count<6)){
      // A second crop is a separate pass. Never splice two tracks or lose the LED evidence.
      try{
       const retry=await pass(true);
       if((retry.run?.count||0)>(scan.run?.count||0)){
        scan={...retry,reads:scan.reads,failed:scan.failed};
+       usedWide=true;
        scan.data.coverage+=' 已用較大的初始範圍重試，請確認車手。';
       }
      }catch{ /* retain the original and offer manual review */ }
     }
+    }
+    }catch(err){
+     if(!gpu||signal.aborted)throw err;
+     gpuWarning='網頁分析未完成，僅使用 GPU。'+(gpu.partial?'追蹤提前中止。':'');
+    }
     if(signal.aborted||sid!==session)break;
+    if(repeatWeb&&scan.data){
+     try{
+      const repeated=await pass(usedWide,true);
+      recheck=measure.repeat(scan.data,repeated.data);
+     }catch{recheck={status:'error'}}
+     if(signal.aborted||sid!==session)break;
+    }
+    if(gpu)scan=bridge.combine(scan,gpu);
+    if(recheck)scan.data={...scan.data,recheck};
+    if(gpuWarning)scan.data={...scan.data,gpuWarning};
     Object.assign(c,training.analyseResult(job,c,scan,end));
    }catch(err){
     if(signal.aborted||sid!==session)break;
@@ -229,6 +264,8 @@ const batchUI=(()=>{
    $(id).setAttribute('aria-pressed',String(basis===key));$(id).onclick=()=>report(records,key);
   }
   const summary=$('fastest');
+  const sessionBox=el('div');summary.after(sessionBox);
+  personalView.render(sessionBox,records,{rider:first.rider.trim(),finish:first.finish,leg:'all',method:basis==='timer'?'field':'video'},{batch:true});
   if(best){
    summary.className='result';
    summary.append(el('small',(ranked.length>1?'最快':'有成績')+' · 第 '+best.r.sessionOrder+' 趟'),el('b',fmt(best[basis],3)+' 秒'));
@@ -241,6 +278,8 @@ const batchUI=(()=>{
   }else summary.append(el('p',basis==='timer'?'還沒有核對計時器秒數，可切換「影片過線」。':'核對三條線和步數後，才會列入影片排名。','status'));
   for(const x of rows){
    const r=x.r,q=r.review,box=el('article',null,'panel');
+   box.append(el('small',bridge.describe(q)+' '+measure.text(q)));
+   footage.render(box,q.gpu?.captureCheck,null,true);
    const head=el('div',null,'inline');
    head.append(el('h2','第 '+r.sessionOrder+' 趟'),el('strong',q.checked?'分段已核對':'分段待核對',q.checked?'good':'bad'));box.append(head);
    if(x.timer)box.append(el('p','計時器　10 米 '+fmt(r.times[0],3)+' 秒 · 終點 '+fmt(x.timer,3)+' 秒'));
@@ -258,12 +297,17 @@ const batchUI=(()=>{
     for(const row of [['影片分段','前 10 米','後 '+(r.finish-10)+' 米'],['秒數',fmt(a.seconds,3),fmt(b.seconds,3)],['步數',a.n,b.n],['步／秒',format(a.rate),format(b.rate)],['米／步',format(a.length),format(b.length)],['時速 km/h',fmt(a.speed,1),fmt(b.speed,1)]]){
      for(const t of row)table.append(el('span',t));
     }
-    box.append(table);
+    if(!q.phaseGate)box.append(table);
+    else{
+     const original=el('details');original.append(el('summary','原兩段統計'),table);box.append(original);
+    }
     if(x.timer&&Math.abs(x.video-x.timer)>.2)box.append(el('small','兩種計時差超過 0.2 秒，請核對起點和終點。','bad'));
    }else box.append(el('small','過線或步伐未確認，略過步幅及影片排名。'));
+   phaseView.render(box,r,true);
    poseView.render(box,q,r.finish);
+   precision.render(box,q,r.finish,null,x.cadence);
    const c=job?.items.find(i=>i.id===r.runId);
-   if(c&&files.has(c.idFilm))box.append(action('核對這趟',()=>editClip(c,false,true),'quiet'));
+   if(c&&files.has(c.idFilm))box.append(action('核對這趟',()=>editClip(c,false,true),'quiet'),action('獨立核對數據',()=>filmLab.open('train',r,files.get(c.idFilm)),'quiet'));
    $('reportRows').append(box);
   }
   const buttons=$('reportActions');
@@ -358,7 +402,7 @@ const batchUI=(()=>{
    '<label class="check"><input type="checkbox" id="bClockCheck">已核對兩個累計讀數</label></div>'+
    '<div class="panel"><h2>步伐與漏步檢查</h2><p id="countInfo"></p><div id="bAlerts"></div>'+
    '<details><summary>修正步伐</summary><div class="row" id="addFeet"></div><div id="bSteps"></div></details>'+
-   '<label class="check"><input type="checkbox" id="bCheck">已核對車手、三次過線、步數和滑行</label><small id="bExplain"></small></div>';
+   '<label class="check"><input type="checkbox" id="bCheck">已核對車手、各條線的距離與過線時間、步數和滑行</label><small id="bExplain"></small></div>';
   $('gateSource').textContent=(isProposal?c.guess.source+'，請逐格確認。':'用同一輪胎對線，按下方按鈕標出三個位置。')+' 可只存步頻。';
   $('bEndName').textContent=job.finish+' 米（秒）';
   const inputs=[$('bTen'),$('bTotal')];
@@ -401,16 +445,33 @@ const batchUI=(()=>{
    if(!seen[0]||t==null||!$('bClockCheck').checked||!(a>0&&b>a))return fail('先標起點並核對兩個計時器讀數。');
    if(t+b>video.duration)return fail('推估終點在片尾以後，請核對起點及讀數。');
    if((seen[1]||seen[2])&&!confirm('要重新估算 10 米和終點嗎？原有位置會被替換。'))return;
-   q.gates=[t,t+a,t+b];seen=[true,false,false];chosen=1;goto(t+a);changed();
+   delete q.phaseGate;q.gates=[t,t+a,t+b];seen=[true,false,false];chosen=1;goto(t+a);changed();
    $('gateSource').textContent='已依起點和秒數定位，請核對兩個候選位置。';
    $('bGates').scrollIntoView({block:'center'});
   });
   $('bClockCheck').closest('label').after(estimate);
   $('bCheck').checked=q.checked;
   const changed=()=>{q.checked=false;q.resolved=[];$('bCheck').checked=false;drawEditor()};
+  body.prepend(action('獨立核對數據',()=>{video.pause();filmLab.open('train',c.record,file)},'quiet','bIndependent'));
+  const qualityBox=el('div');body.prepend(qualityBox);
+  const phaseBox=el('div');$('bSet').parentElement.after(phaseBox);
+  footage.render(qualityBox,q.gpu?.captureCheck,(l,h)=>{show(l,h);video.scrollIntoView({block:'nearest'})},true);
   const postureBox=el('div');body.append(postureBox);
+  const alignBox=el('div');$('bSteps').before(alignBox);
+  let beforeShift=null;
   function drawEditor(){
+   phaseBox.replaceChildren();
+   if(complete()&&seen.every(Boolean))phaseView.render(phaseBox,rec,true,{
+    seek:(a,b)=>{show(Math.max(0,a),b);video.scrollIntoView({block:'nearest'})},
+    set:clear=>{
+     if(!clear&&(!ready()||!video.paused))return fail('請先暫停在已量過的中間線上。');
+     try{phases.setGate(q,rec.finish,clear?null:video.currentTime);changed()}catch(e){fail(e.message)}
+    }
+   });
    postureBox.replaceChildren();poseView.render(postureBox,q,job.finish,t=>show(t));
+   precision.render(postureBox,q,job.finish,t=>show(Math.max(0,t-.2),t+.4),cadenceWindow(q),m=>{
+    if(stepRules.move(q,m)){beforeShift=null;changed()}
+   },t=>{goto(t);video.scrollIntoView({block:'nearest'})});
    const gateBox=$('bGates');gateBox.replaceChildren();
    marks.forEach((m,j)=>{
     const b=action(m+' 米',()=>{chosen=j;if(q.gates[j]!=null)goto(q.gates[j]);drawEditor()},j===chosen?'on':'');
@@ -419,44 +480,80 @@ const batchUI=(()=>{
    $('bSet').textContent='目前畫面是 '+marks[chosen]+' 米';
    const warnings=inspect(q).filter(x=>!x.done);
    const alerts=$('bAlerts');alerts.replaceChildren();
+   if(q.samples&&complete()){
+    const {bits,start,fps}=q.samples;
+    const fractions=q.gates.slice(0,2).map((t,i)=>{
+     const a=Math.ceil((t-start)*fps-1e-6),b=Math.ceil((q.gates[i+1]-start)*fps-1e-6);
+     const count=bits.slice(Math.max(0,a),Math.max(0,b)).split('1').length-1;
+     return b>a?Math.round(100*count/(b-a))+'%':'無取樣';
+    });
+    alerts.append(el('small','追蹤訊號覆蓋 · 前段 '+fractions[0]+'，後段 '+fractions[1]+'。有訊號不代表腳別正確。'));
+   }
    const count=q.events.length;
    const split=complete()?segments(rec,true):[];
    $('countInfo').textContent=count?'共 '+count+' 個候選'+(split.length?' · 前段 '+split[0].n+' 步，後段 '+split[1].n+' 步':''):'沒有步伐候選，可手動補步。';
    if(count&&q.events.some(e=>e.sidePending))$('countInfo').append(el('small','帶問號的腳別看不清楚，請慢放核對。','bad'));
-   if(!warnings.length)alerts.textContent='沒有漏步提示，仍請核對原片。';
+   if(!warnings.length)alerts.append(el('small','沒有漏步提示，仍請核對原片。'));
    for(const x of warnings)alerts.append(action(fmt(x.at)+' 秒 · '+x.text,()=>show(x.l-.2,x.h+.25),'quiet'));
+   if(complete())for(const [j,seg] of split.entries()){
+    if(seg.n<2)continue;
+    const text=(j?'後段':'前段')+'若漏算 1 步，補上後步頻會增加 '+fmt(1/seg.seconds)+' 步／秒，平均步幅會縮短 '+fmt(seg.meters/seg.n-seg.meters/(seg.n+1))+' 米。';
+    alerts.append(el('small',text));
+   }
    const ok=complete()&&seen.every(Boolean)&&split.some(s=>s.n>0);
    $('bCheck').disabled=!ok;
    $('bExplain').textContent=ok?'確認後才計算影片步頻、步幅和速度。':'請標好三個位置並核對步數。未完成也能保留候選。';
    const steps=$('bSteps');steps.replaceChildren();
+   alignBox.replaceChildren();
+   if(q.gpuPrimary&&complete()&&seen.every(Boolean)){
+    const plan=timingPlan(q);
+    if(beforeShift){
+     alignBox.append(action('還原這次時間校正',()=>{
+      q.events=beforeShift;beforeShift=null;changed();
+     },'quiet'));
+    }else if(plan?.moves){
+     const ms=Math.round(plan.shift*1000);
+     alignBox.append(el('small','三步的偏差中位數為 '+ms+' 毫秒，建議平移後面 '+plan.moves.length+' 步。請先核對原片。'));
+     alignBox.append(action('預覽第一步',()=>goto(plan.moves[0].t),'quiet'),
+       action('套用這趟後段校正',()=>{
+        beforeShift=structuredClone(q.events);applyTiming(q);changed();
+       },'quiet'));
+    }else if(plan)alignBox.append(el('small',plan.message));
+   }
    q.events.forEach((x,i)=>{
     const row=el('div',null,'row');
     row.append(action(fmt(x.t,3)+' 秒',()=>goto(x.t),'outline'),
-     action((x.foot==='L'?'左':'右')+(x.sidePending?'？':''),()=>{q.events[i]={t:x.t,foot:x.foot==='L'?'R':'L'};changed()},'outline'),
+     action((x.foot==='L'?'左':'右')+(x.sidePending?'？':''),()=>{beforeShift=null;q.events[i]={t:x.t,foot:x.foot==='L'?'R':'L'};changed()},'outline'),
      action('移到此格',()=>modify(i,x.foot),'outline'),
-     action('刪除',()=>{q.events.splice(i,1);changed()},'outline'));
+     action('刪除',()=>{beforeShift=null;q.events.splice(i,1);changed()},'outline'));
     steps.append(row);
    });
   }
   function modify(i,foot){
    video.pause();if(!ready())return;
-   const events=q.events.slice();events[i]={t:video.currentTime,foot};events.sort((a,b)=>a.t-b.t);
-   validate({...rec,review:{...q,events}});q.events=events;changed();
+   const events=q.events.slice();
+   if(i<events.length)relocate({...q,events},i,video.currentTime);
+   else events.push({t:video.currentTime,foot});
+   events.sort((a,b)=>a.t-b.t);
+   validate({...rec,review:{...q,events}});q.events=events;beforeShift=null;changed();
   }
   for(const foot of ['L','R'])$('addFeet').append(action('補'+(foot==='L'?'左':'右')+'腳',()=>modify(q.events.length,foot),'outline'));
   $('bSet').onclick=()=>{
    video.pause();if(!ready())return;
    const t=video.currentTime;
    if(q.gates.some((x,j)=>x!=null&&((j<chosen&&x>=t)||(j>chosen&&x<=t))))return fail('過線順序不對，請換一格或先清除三個位置。');
+   if(q.gates[chosen]!==t)delete q.phaseGate;
    q.gates[chosen]=t;seen[chosen]=true;
    const next=seen.indexOf(false);if(next!==-1){chosen=next;if(q.gates[next]!=null)goto(q.gates[next])}
    changed();
   };
-  $('clearGates').onclick=()=>{q.gates=[null,null,null];seen=[false,false,false];chosen=0;changed()};
+  $('clearGates').onclick=()=>{delete q.phaseGate;q.gates=[null,null,null];seen=[false,false,false];chosen=0;changed()};
+  const comparePanel=el('div',null,'status');comparePanel.id='comparePanel';body.prepend(comparePanel);
+  bridge.editor(q,comparePanel,show,()=>{beforeShift=null;changed()});
   drawEditor();
   body.append(action('保留結果並返回',()=>{
    const checked=$('bCheck').checked;
-   if(checked&&!$('bCheck').disabled&&inspect(q).length&&!confirm('仍有待查提示。已看過這些位置並確認步數嗎？'))return;
+   if(checked&&!$('bCheck').disabled&&!bridge.confirmReview(q,(inspect(q).length||measure.compare(q)?.checks.length)?'已看過待查位置並確認步數嗎？':''))return;
    if($('bClockCheck').checked){
     const values=inputs.map(x=>x.valueAsNumber);
     if(!values.every(t=>t>0&&t<=600)||values[0]>=values[1])return fail('請填正確的兩個讀數，終點秒數需較大。');
@@ -466,6 +563,7 @@ const batchUI=(()=>{
     rec.times=[null,null];
    }
    q.gates=q.gates.map((t,i)=>seen[i]?t:null);q.checked=checked&&!$('bCheck').disabled;
+   if(q.gates.includes(null))delete q.phaseGate;
    validate(rec);c.record=rec;checkpoint();back();
   },'action','bKeep'),action('重新選車手並分析這趟',()=>editClip(c,true),'quiet'));
  }

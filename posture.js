@@ -3,6 +3,7 @@
 // Rows: ms, signed shoulder width / trunk (%), signed hip width / trunk (%),
 // trunk from vertical (tenths of a degree), shoulder tilt, knee L/R,
 // hip-to-ankle vertical distance / trunk (%), L/R, and leg visibility difference.
+if(typeof module!=='undefined')globalThis.measure=require('./quality.js');
 const posture=(()=>{
  const finite=Number.isFinite;
  const rad=180/Math.PI;
@@ -67,28 +68,7 @@ const posture=(()=>{
  }
  // Use only one uninterrupted sequence of alternating events. No interpolation
  // across lost poses. Verified gates restrict which events can contribute.
- function sequence(q,part){
-  const has=q.checked&&q.gates?.every(finite);
-  if(part!=='all'&&!has)return [];
-  if(q.method==='single')return [];
-  const [start,split,end]=has?q.gates:[0,null,Infinity];
-  const es=q.events.filter(e=>e.t>=start&&e.t<=end&&
-    (part==='all'||(part==='first'?e.t<=split:e.t>split)));
-  const durations=es.slice(1).map((e,i)=>e.t-es[i].t).filter(d=>d>=.12-1e-6&&d<.8);
-  const median=quantile(durations);
-  let best=[],run=[];
-  for(const e of es){
-   const last=run.at(-1);
-   if(last){
-    const dt=e.t-last.t;
-    const samples=q.samples;
-    const span=samples?.bits.slice(Math.max(0,Math.round((last.t-samples.start)*samples.fps)),Math.round((e.t-samples.start)*samples.fps)+1);
-    if(last.foot===e.foot||dt<Math.max(.12,median*.54)-1e-6||dt>=Math.min(.8,median*1.8)||span?.includes('000'))run=[];
-   }
-   run.push(e);if(run.length>best.length)best=run.slice();
-  }
-  return best.length>=4?best:[];
- }
+ function sequence(q,part){return measure.runs(q,part)[0]||[]}
  function classify(rows){
   const side=a=>Math.abs(a[1])<45&&Math.abs(a[2])<36;
   const rear=a=>a[1]>=45&&a[2]>=12;
@@ -104,9 +84,10 @@ const posture=(()=>{
   const from=es[0].t,to=es.at(-1).t;
   const rows=p.rows.filter(a=>a[0]>=from*1000-1&&a[0]<=to*1000+1);
   const raw=rows.filter(a=>finite(a[3]));
-  const base={model:p.model,from,to,n:es.length,good:raw.length,total:rows.length};
+  const base={pending:es.filter(e=>e.sidePending).length,model:p.model,from,to,n:es.length,good:raw.length,total:rows.length};
   if(rows.length<10||raw.length<10||raw.length<.65*rows.length||rows[0][0]>from*1000+100||rows.at(-1)[0]<to*1000-100)
    return {...base,error:'肩髖訊號不足，請選較近、全身清楚的畫面。'};
+  if(raw.some((r,j)=>j>0&&r[0]-raw[j-1][0]>150))return {...base,error:'中途缺少肩髖訊號，這段不合併計算姿勢。'};
   const view=classify(raw);
   const side=view==='side';
   const usable=a=>finite(a[3])&&(side?Math.abs(a[1])<45&&Math.abs(a[2])<36:a[1]>=45&&a[2]>=12);
@@ -137,7 +118,7 @@ const posture=(()=>{
   const lifts=[];
   for(let j=0;j+2<es.length;j+=2){
    const cycle=rows.filter(x=>x[0]>=es[j].t*1000-1&&x[0]<=es[j+2].t*1000+1);
-   if(cycle.length<6||cycle.some((x,i)=>i&&x[0]-cycle[i-1][0]>100))continue;
+   if(es.slice(j,j+3).some(e=>e.sidePending)||cycle.length<6||cycle.some((x,i)=>i&&x[0]-cycle[i-1][0]>100))continue;
    for(const foot of side?[near]:[0,1]){
     const arr=cycle.filter(usable).map(x=>x[7+foot]).filter(finite);
     if(arr.length>=6&&arr.length>=cycle.length*.75)lifts.push(quantile(arr,.9)-quantile(arr,.1));

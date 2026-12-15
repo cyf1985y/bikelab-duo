@@ -1,0 +1,32 @@
+.pcCard{--ink:#123b37;--green:#086753;box-sizing:border-box;color:var(--ink);background:#fff;border:1px solid #d5e4dc;border-radius:18px;padding:18px;margin:14px 0;font:15px/1.55 system-ui,"Microsoft JhengHei",sans-serif;font-variant-numeric:tabular-nums;min-width:0;overflow-wrap:anywhere}
+.pcCard *{box-sizing:border-box;min-width:0}
+.pcCard h2,.pcCard h3{margin:0;font-size:19px;color:var(--ink)}.pcCard h3{font-size:17px}
+.pcCard small{font-size:13px;line-height:1.55;display:block;color:#4b6b65;margin:4px 0}
+.pcHead{display:flex;align-items:center;flex-wrap:wrap;justify-content:space-between;gap:8px;margin-bottom:7px}.pcTag{font-size:13px;color:var(--green);font-weight:700;padding:4px 10px;border-radius:10px;background:#e2f4e6}
+.pcCard .pcSelect{display:flex;align-items:center;gap:10px;justify-content:space-between;font-size:14px;margin:11px 0}
+.pcCard .pcSelect select,#growth .pcCard .pcSelect select{display:block;flex:1;padding:8px 10px;color:var(--ink);background:#f7faf8;width:auto;min-width:0;border:1px solid #cadbd2;border-radius:10px;font-size:15px;min-height:42px}
+.pcBanner{display:grid;grid-template-columns:1fr 1fr;gap:10px;background:#113c38;border-radius:13px;padding:15px 18px;margin:10px 0}
+#growth .pcBanner small,#quick .pcBanner small{color:#e0f3ec}
+.pcCard .pcBanner small{margin:0;color:#d2e6e0}.pcBanner strong{display:block;font-size:clamp(21px,4vw,30px);color:#cefb8c;line-height:1.4}.pcBanner>div+div{border-left:1px solid #43746c;padding-left:16px}.pcBanner>div+div strong{color:#fff}
+.pcScroll{overflow:auto;margin:12px 0}.pcCard .pcTable,#growth .pcCard .pcTable{border-collapse:collapse;width:100%;font-size:14px;text-align:right;white-space:nowrap}
+.pcCard .pcTable th,.pcCard .pcTable td,#growth .pcTable td,#growth .pcTable th{padding:8px 9px;background:transparent;border-bottom:1px solid #e0ebe5;color:var(--ink);position:static;text-align:right}
+.pcCard .pcTable th,#growth .pcTable th{background:#edf6f0;color:#265e50}
+.pcCard .pcTable :is(td,th):first-child,#growth .pcTable :is(td,th):first-child{text-align:left}
+.pcParts{display:flex;gap:6px;margin:8px 0}.pcParts div{background:#f0f6f3;border-radius:10px;padding:8px;flex:1;text-align:center}
+.pcParts b{font-size:15px}.pcFast{color:var(--green)}
+.pcExplain{margin:13px 0;background:#f3f7ef;padding:12px;border-radius:12px}
+.pcLine{display:grid;grid-template-columns:5em 1fr 4.6em;gap:8px;align-items:center;margin:8px 0;font-size:14px}
+.pcLine b{text-align:right}.pcAxis{height:9px;background:#dbe5dc;position:relative;border-radius:7px}.pcAxis:before{content:'';position:absolute;left:50%;width:1px;background:#4f625c;height:17px;top:-4px}
+.pcAxis i{height:100%;position:absolute;top:0;border-radius:6px}.pcPlus{background:#13795f}.pcMinus{background:#bc7034}
+.pcCard .pcDetails{font-size:14px;margin:10px 0;color:#345c52}.pcDetails summary{cursor:pointer}
+.pcSets{border-top:1px solid #dce9e2;padding-top:12px;margin-top:14px}
+.pcSequence{display:flex;gap:6px;overflow:auto;padding:6px 0;justify-content:flex-start;align-items:end}
+.pcRun{flex:1;min-width:48px;text-align:center;font-size:13px;white-space:nowrap}
+.pcPole{height:78px;display:flex;align-items:end;justify-content:center;background:repeating-linear-gradient(0deg,#e8efea 0,#e8efea 1px,transparent 1px,transparent 25%);margin:3px 0}
+.pcPole i{background:#227e71;display:block;width:min(45px,80%);border-radius:6px 6px 1px 1px}
+.pcCard .pcCheck{display:flex;align-items:center;gap:10px;padding:10px 11px;margin:9px 0;background:#eaf4ee;border-radius:11px;font-size:14px;cursor:pointer}
+.pcCard .pcCheck input,#growth .pcCheck input{width:19px;min-height:19px;height:19px;flex:none;accent-color:#0c6655;margin:0}
+.pcCard .pcNote,#growth .pcCard .pcNote{font-size:14px;color:#46645e;line-height:1.6;margin:8px 0}
+.pcOutcome>b{display:block;padding-top:3px}
+@media(max-width:520px){.pcCard{padding:12px}.pcCard .pcSelect{display:block}.pcCard .pcSelect select,#growth .pcCard .pcSelect select{margin-top:4px;width:100%;font-size:14px}.pcCard .pcTable,#growth .pcCard .pcTable{font-size:13px}.pcCard .pcTable td,.pcCard .pcTable th,#growth .pcTable td,#growth .pcTable th{padding:7px 4px}.pcBanner{padding:12px}.pcParts b{font-size:13px}.pcParts div{padding:5px}}
+@media print{.pcCard{padding:8px;break-inside:auto}.pcCard .pcCheck,.pcSelect,.pcDetails{display:none!important}.pcSequence,.pcScroll{overflow:visible}.pcSets,.pcExplain,.pcTable{break-inside:avoid}.pcRun{min-width:0}}

@@ -27,17 +27,40 @@ function render(){
    const q=r.review,z=segments(r,true);
    $('detail').innerHTML='<hr><h2>影片分段</h2>'+(q.coverage?'<p id="coverage"></p>':'')+
     (!z.length?cadenceSummary(q)+'<p>要看分段步幅，請選同一支原片，依序標出 0 米、10 米及終點。</p>':(!q.checked?'<p class="status">待複核。先顯示候選步數，確認後才計算步頻及步幅。</p>':'')+cards(z)+
-    '<p class="sub">影片用過線時間，與上方計時器資料分開。10 米線上的步只歸前段。連蹬取最長連續步列，間隔達 0.8 秒就分開，至少 3 步。長空檔可能是滑行、遮擋或漏步。</p>'+
+    '<p class="sub">影片用過線時間，與上方計時器資料分開。10 米線上的步只歸前段。連蹬取最長連續步列，至少四步連續交替，排除異常間隔與追蹤中斷。長空檔可能是滑行、遮擋或漏步。</p>'+
     (z.some(x=>x.coverage&&x.coverage.usable<x.coverage.total)?'<p class="status">有未分析或缺少骨架的區段，請逐步補查。有骨架也可能抓錯人。</p>':'')+
     (z.some(x=>x.gap>=.8)?'<p class="status">有至少 0.8 秒沒有標記，請核對該段。</p>':''));
    if(q.coverage)$('coverage').textContent=q.coverage;
+   if(z.length){
+    const prior=$('detail').querySelector('.results');
+    if(prior){
+     if(!q.checked)prior.remove();
+     else{
+      const original=document.createElement('details');
+      original.innerHTML='<summary>原兩段統計 · 連蹬、空檔與骨架覆蓋</summary>';
+      prior.replaceWith(original);original.append(prior);
+     }
+    }
+   }
+   phaseView.render($('detail'),r,true,{
+    seek:source?(a,b)=>{replay({l:a,h:b});v.scrollIntoView({block:'nearest'})}:null,
+    set:source?clear=>{
+     if(!clear&&(v.seeking||v.readyState<2||!v.paused))return notify('請先暫停在已量過的中間線上。');
+     edit(z=>phases.setGate(z,r.finish,clear?null:v.currentTime))
+    }:null
+   });
+   precision.render($('detail'),q,r.finish,source?t=>{jump(t);v.scrollIntoView({block:'nearest'})}:null,cadenceWindow(q),m=>edit(z=>stepRules.move(z,m)));
    poseView.render($('detail'),q,r.finish,source?t=>{jump(t);v.scrollIntoView({block:'nearest'})}:null);
    if(q.checked&&z.length)$('detail').insertAdjacentHTML('beforeend',timingHTML(q,z));
   }
+  if(r.phaseClock)phaseView.render($('result'),r,false);
  }catch(e){$('headline').textContent='等待計時';$('result').textContent=e.message}
 }
 function sync(){
  const val=id=>$(id).value===''?null:$(id).valueAsNumber;
+ if(r.phaseClock&&(val('ten')!==r.times[0]||val('total')!==r.times[1]||val('n2')!==r.counts[1]||+$('finish').value!==r.finish)){
+  delete r.phaseClock;notify('累計讀數、後段步數或距離變更，已清除中間線拆分。原先保存的紀錄不變。');
+ }
  r={...r,rider:$('rider').value.trim(),date:$('date').value,finish:+$('finish').value,note:$('note').value,times:[val('ten'),val('total')],counts:[val('n1'),val('n2')]};
  dirty=true;render();
 }
@@ -45,7 +68,7 @@ for(const id of ['rider','date','note','ten','total','n1','n2'])$(id).oninput=sy
 $('finish').onchange=()=>{
  if((r.times[1]!=null||r.counts[1]!=null||r.review)&&!confirm('更換距離會清除終點秒數、後段步數和終點標記。繼續？')){$('finish').value=r.finish;return}
  $('total').value=$('n2').value='';historyStack=[];
- if(r.review){r.review.gates[2]=null;r.review.checked=false;r.review.resolved=[];clearTrack(r.review)}
+ if(r.review){delete r.review.phaseTiming;delete r.review.phaseGate;r.review.gates[2]=null;r.review.checked=false;r.review.resolved=[];clearTrack(r.review)}
  sync();drawEvents()
 };
 function load(x){
@@ -113,7 +136,9 @@ function edit(fn,keep=false,positionOnly=false){
  if(!r.review)return;
  cancelReplay();v.pause();const q=structuredClone(r.review);if(!positionOnly)q.checked=false;
  try{
-  fn(q);q.events.sort((a,b)=>a.t-b.t);validate({...r,review:q});
+  fn(q);
+  if(q.gates.some((x,i)=>x!==r.review.gates[i])){delete q.phaseGate;delete q.phaseTiming}
+  q.events.sort((a,b)=>a.t-b.t);validate({...r,review:q});
   if(!keep)q.resolved=inspect(q).filter(x=>x.done).map(x=>x.id);
  }catch(e){notify(e.message);return false}
  historyStack.push(r.review);if(historyStack.length>60)historyStack.shift();r.review=q;dirty=true;drawEvents();render();return true
@@ -135,7 +160,7 @@ for(const [id,foot] of [['left','L'],['right','R']])$(id).onclick=()=>edit(z=>z.
 $('undo').onclick=()=>{if(historyStack.length){cancelReplay();r.review=historyStack.pop();dirty=true;drawEvents();render();if($('locate').open)seekPoint()}};
 $('verified').onchange=()=>{
  const n=inspect(r.review).filter(x=>!x.done).length;
- if($('verified').checked&&n&&!confirm('仍有 '+n+' 個提示。已逐一看過並確認現有步數正確嗎？未看清請按取消。')){$('verified').checked=false;return}
+ if($('verified').checked&&!bridge.confirmReview(r.review,n?'已逐一核對 '+n+' 個提示與現有步數嗎？':'')){$('verified').checked=false;return}
  r.review.checked=$('verified').checked;dirty=true;render()
 };
 let currentIssue=null,replaying=null;
@@ -178,6 +203,21 @@ function drawChecks(q){
  const x=selected;
  $('issueText').textContent=fmt(x.l,3)+'–'+fmt(x.h,3)+' 秒　'+x.text+'。'+(x.foot?'先用前後格找到觸地位置，再補記。':'');
  btn('issueActions','¼ 倍回看',()=>replay(x));
+ if(x.id.startsWith('double/')){
+  for(const t of [x.l,x.h]){
+   const e=q.events.find(a=>a.t===t);
+   if(!e)continue;
+   const text=fmt(t,3)+' 秒'+name(e.foot)+'腳';
+   btn('issueActions','定位 '+text,()=>jump(t));
+   btn('issueActions','刪除 '+text,()=>{
+    if(confirm('已確認 '+text+' 是重複標記嗎？刪除後可撤銷。'))edit(z=>{z.events=z.events.filter(a=>a.t!==t);z.resolved=[]});
+   });
+  }
+ }
+ if(x.id.startsWith('cross/')){
+  const src=stepRules.rawChanges(q).find(e=>e.at===x.at);
+  if(src)btn('issueActions','回看原始 '+fmt(src.raw,3)+' 秒',()=>jump(src.raw));
+ }
  if(x.foot)btn('issueActions','在目前格補'+name(x.foot)+'腳',()=>{
   const t=v.currentTime;
   if(x.l!==x.h?(t<=x.l||t>=x.h):Math.abs(t-x.at)>.1)return notify('請先定位在這個待查區間內。');
@@ -215,22 +255,23 @@ $('ai').onclick=safe(()=>{
   field.dispatchEvent(new w.Event('change',{bubbles:true}));field.disabled=true;d.getElementById('demoBtn').disabled=true;
   d.getElementById('fps').value='30';$('take').disabled=false
  };
- engine.src='engine.html';
+ engine.src='engine.html?v=090';
 });
 dialog.onclose=()=>{engine.onload=null;engine.removeAttribute('src')};
 $('close').onclick=()=>dialog.close();
 $('take').onclick=()=>{
  const w=engine.contentWindow,S=w.__bikeLab,tip=$('tip');
  if(!S?.A||S.mode!=='video'||!S.rawFrames?.length||!w.document.getElementById('busy').hidden){tip.textContent='還沒有完整結果。請先完成分析，若追蹤失敗請重新框選。';return}
- const {events,coverage,samples,posture:motion}=analysisData(S);
+ const {events,coverage,samples,posture:motion,presentation}=analysisData(S);
  if(!events.length){tip.textContent='沒有找到步伐，請改為人工標記或換一個取樣區間。';return}
  if(r.review.events.length&&!confirm('以這批候選步伐取代目前的步伐？可按撤銷復原。'))return;
- edit(z=>{z.events=events;z.gpuPrimary=false;z.resolved=[];z.coverage=coverage;z.samples=samples;z.posture=motion});
+ edit(z=>{z.events=events;z.gpuPrimary=false;z.resolved=[];z.coverage=coverage;z.samples=samples;z.posture=motion;z.presentation=presentation});
  dialog.close();jump(events[0].t)
 };
 function analysisData(S){
  const good=S.rawFrames.filter(f=>f.lm).length;
  const events=S.A.steps.map(s=>({t:S.t0+s.i/S.fps,foot:s.foot,auto:!s.manual}));
  const coverage='分析 '+fmt(S.t0)+'–'+fmt(S.t0+(S.frames.length-1)/S.fps)+' 秒，'+S.fps+' fps，原始骨架 '+good+'/'+S.rawFrames.length+' 格。'+(S.track?'已啟用選手追蹤。':'未鎖定，請確認沒有抓到他人。')+'請補查未涵蓋時段和接地位置。';
- return {events,coverage,posture:posture.fromWeb(S),samples:{start:S.t0,fps:S.fps,bits:S.rawFrames.map(f=>f.lm?'1':'0').join('')}};
+ const presentation=S.presentation?{observed:S.presentation.observed,total:S.presentation.total,retries:S.presentation.retries,unstable:Array.from(S.presentation.unstable)}:null;
+ return {events,coverage,presentation,posture:posture.fromWeb(S),samples:{start:S.t0,fps:S.fps,bits:S.rawFrames.map(f=>f.lm?'1':'0').join('')}};
 }

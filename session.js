@@ -53,7 +53,9 @@ const training=(()=>{
    const line=[r.date,r.rider,r.finish,r.sessionOrder,...r.times,s.video?'已核對':'未核對',val(s.video),val(s.cadence?.rate)];
    function poseFields(part){
     const p=posture.summary(r.review,part);
-    return [p.model??'',p.view==='rear'?'背拍':p.view==='side'?'側拍':'',val(p.from),val(p.to),val(p.angle),val(p.spread),p.view==='side'?val(p.joint?.mid):'',p.view==='rear'?val(p.joint?.mid):'',val(p.lift),val(p.timing?.diff),p.error||(p.view==='side'&&!p.facing?'畫面傾斜，方向不明':'2D 估計')];
+    const small=p.timing&&p.timing.diff<=1000/(r.review?.samples?.fps||30)+.001;
+    const note=p.error||(p.view==='side'&&!p.facing?'畫面傾斜，方向不明':'2D 估計');
+    return [p.model??'',p.view==='rear'?'背拍':p.view==='side'?'側拍':'',val(p.from),val(p.to),val(p.angle),val(p.spread),p.view==='side'?val(p.joint?.mid):'',p.view==='rear'?val(p.joint?.mid):'',val(p.lift),small?'':val(p.timing?.diff),note+(small?'，換腳時間差在一格以內':'')];
    }
    if(!s.splits.length)rows.push([...line,'','','','','','',...poseFields('all')]);
    else s.splits.forEach((x,i)=>rows.push([...line,i?'後段':'前10米',val(x.seconds),x.n,val(x.rate),val(x.length),val(x.speed),...poseFields(i?"last":"first")]));

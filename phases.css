@@ -1,0 +1,23 @@
+.phaseBox{background:#fff;color:#153e39;border:1px solid #d3e2dd;border-radius:15px;margin:14px 0;padding:16px;min-width:0;text-align:left;line-height:1.5;font-variant-numeric:tabular-nums}
+.phaseBox .phaseHead,.phaseActions{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin:0 0 9px}
+.phaseBox h3{font-size:18px;letter-spacing:0;margin:0}
+.phaseBox .phaseTag{border-radius:8px;padding:4px 9px;background:#def3e4;color:#1d5747;font-size:13px}
+.phaseBox p{font-size:14px;color:#264b45;margin:5px 0 9px}
+.phaseBox small{font-size:13px;display:block;color:#527069;margin:5px 0}
+.phaseBox .phaseWarn{color:#914817}
+.phaseGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(145px,100%),1fr));gap:8px;margin:10px 0}
+.phaseCol{background:#eef5f1;border-radius:12px;padding:12px;min-width:0;overflow-wrap:anywhere}
+.phaseCol:last-child{background:#e5f3ec}
+.phaseBox .phaseCol strong,.phaseBox .phaseCol span,.phaseBox .phaseCol b{display:block;font-size:15px;margin:2px 0;color:#153e39}
+.phaseBox .phaseCol b{font-size:14px}
+.phaseBar{margin:7px 0;height:6px;border-radius:6px;background:#d1e2db}
+.phaseBar i{display:block;height:100%;background:#147e68;border-radius:6px}
+.phaseBox .phaseSummary{padding:11px 14px;border-left:4px solid #208168;background:#f4f8ef;border-radius:8px;margin:10px 0}
+.phaseBox .phaseBtn{margin:4px 0;padding:6px 10px;min-height:38px;font:inherit;font-size:14px;border-radius:8px;border:1px solid #b3cfc2;color:#105d50;background:white;cursor:pointer}
+.phaseActions{justify-content:start}
+.phaseInputs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.phaseInputs input{width:100%}
+#quick #phaseMode{background:#114942;color:white;font-weight:700;text-align:left;width:100%;margin-top:10px;padding:14px;border-radius:14px}
+#phaseMode small{color:#d0f4df;margin-top:4px;font-weight:400}
+#quick #phaseToggle{padding:10px 0;display:flex;align-items:center;gap:8px}
+#quick #phaseOn{width:19px;min-height:19px;height:19px;accent-color:#08765f}
+@media(max-width:560px){.phaseBox{padding:11px}.phaseGrid{grid-template-columns:1fr}.phaseCol{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 10px;padding:10px}.phaseBar,.phaseCol .phaseWarn{grid-column:1/-1}.phaseCol small{margin:1px 0}.phaseBox .phaseCol span{font-size:14px}.phaseCol .phaseBtn{grid-column:1/-1}.phaseInputs label{font-size:13px}}

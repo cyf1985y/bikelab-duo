@@ -1,0 +1,17 @@
+.filmCheck{--ink:#18413b;background:#fff;color:var(--ink);border:1px solid #cbded6;border-radius:16px;padding:15px;margin:12px 0;text-align:left;font:15px/1.55 system-ui,"Microsoft JhengHei",sans-serif;min-width:0}
+.filmCheck .fcHead,.fcInfo{display:flex;gap:7px;flex-wrap:wrap;justify-content:space-between;align-items:center}
+.filmCheck .fcHead strong{font-size:17px}.filmCheck summary.fcHead{cursor:pointer;justify-content:flex-start}
+.filmCheck summary.fcHead:before{content:'＋';margin-right:2px}.filmCheck[open] summary.fcHead:before{content:'−'}
+.fcBadge{font-size:14px;color:#105d49;padding:4px 10px;font-weight:700;border-radius:8px;background:#d8f4df}
+.review .fcBadge{background:#fff0c9;color:#734813}.retry .fcBadge{background:#fae3d9;color:#8a3721}
+.fcInfo,.filmCheck small{font-size:13px;color:#516967;margin:7px 0;line-height:1.5}.filmCheck small{display:block}
+.filmCheck p{font-size:14px;color:var(--ink);margin:9px 0}
+.filmCheck .fcBest{display:block;width:100%;border-radius:10px;background:#e3f5e8;color:#125442;text-align:center;border:1px solid #b9dfc9;font-size:16px;font-weight:700;padding:10px 6px;margin-top:12px}
+.fcBar{display:flex;gap:2px;width:100%;margin-top:10px}.filmCheck .fcBar>*{display:block;flex-basis:0;min-width:0;border:none;min-height:30px;border-radius:4px;background:#a4afaf;padding:0;margin:0}.filmCheck .fcBar .ok{background:#168269}.filmCheck .fcBar .warn{background:#ecb446}
+.fcIssues{display:flex;gap:6px;flex-wrap:wrap;margin-top:12px}.filmCheck .fcIssues>*{color:#18423d;min-height:36px;background:#eff5f3;border:1px solid #dce6e3;font-size:14px;border-radius:9px;padding:7px 10px}
+.filmCheck .fcNotes{margin:8px 0 0;padding:0;border:none;background:none;font-size:13px}.filmCheck .fcNotes summary{font-weight:600;color:#4f6d64}
+.filmCheck button:hover,.filmCheck button:focus-visible{outline:2px solid #19675b;outline-offset:1px}
+#quick #checkVideo{width:100%;margin:12px 0 0;text-align:left;background:#e2f3e7;border:1px solid #c3dfca;color:#0b594b;border-radius:14px;padding:14px}
+#checkVideo strong,#checkVideo small{display:block}#checkVideo strong{font-size:17px}#checkVideo small{font-size:14px;color:#30645a;margin-top:4px}
+#qCapture .action,#qCapture .quiet{width:100%}#qCapture button{cursor:pointer}
+@media(max-width:480px){.filmCheck{padding:12px}.filmCheck .fcBest{font-size:14px}.filmCheck .fcIssues>*{font-size:13px}}

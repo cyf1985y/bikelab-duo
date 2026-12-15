@@ -4,7 +4,8 @@ function timingHTML(q,ss){
  return '<h2>左右換腳時間</h2>'+ss.map((s,j)=>{
   const t=s.timing,label=j?'10 → '+r.finish+' 米':'0 → 10 米';
   if(!t)return '<div class="timing"><b>'+label+'</b>雙向各需至少 3 次有效換腳，這段樣本不足。</div>';
-  return '<div class="timing"><b>'+label+'　差約 '+Math.round(t.diff)+' 毫秒</b>左 → 右 '+Math.round(t.lr)+' 毫秒（'+t.nlr+' 次）<br>右 → 左 '+Math.round(t.rl)+' 毫秒（'+t.nrl+' 次）</div>'
+  const detail=t.diff<=1000/(q.samples?.fps||30)+.001?'在一格以內，無法分辨':'差約 '+Math.round(t.diff)+' 毫秒';
+  return '<div class="timing"><b>'+label+'　'+detail+'</b>左 → 右 '+Math.round(t.lr)+' 毫秒（'+t.nlr+' 次）<br>右 → 左 '+Math.round(t.rl)+' 毫秒（'+t.nrl+' 次）</div>'
  }).join('')+'<small>取相鄰異側接地間隔的中位數，排除小於 0.12 秒或達 0.8 秒的間隔。30 fps 一格約 33 毫秒。時間差不是腳掌接觸時間或力量差。</small>';
 }
 const snap=$('seedPic'),preview=document.createElement('canvas');

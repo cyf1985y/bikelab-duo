@@ -23,7 +23,9 @@ function timingPlan(q){
   if([i-2,i-1,i].every(k=>eligible(k)&&!es[k].auto&&es[k].gpuT!=null)&&linked(i)&&linked(i-1)){anchor=i;break}
  }
  if(anchor<0)return {message:'在 10 米後找連續三步 GPU 標記，逐一定位到接地格並按「移到此格」。原格正確也請按一次。'};
- const ds=es.slice(anchor-2,anchor+1).map(e=>e.t-e.gpuT).sort((a,b)=>a-b);
+ // The browser scrubber rounds seconds to milliseconds; preserve zero bias
+ // when a finer presentation timestamp is confirmed on the same tick.
+ const ds=es.slice(anchor-2,anchor+1).map(e=>Math.abs(e.t-e.gpuT)<=.000501?0:e.t-e.gpuT).sort((a,b)=>a-b);
  if(q.gpu.gaps.some(([a,b])=>a<=Math.max(es[anchor].t,es[anchor].gpuT)&&b>=Math.min(es[anchor-2].t,es[anchor-2].gpuT)))
   return {message:'校正範圍內有腳踝訊號中斷，請逐步核對。'};
  const shift=ds[1];
